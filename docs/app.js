@@ -92,6 +92,7 @@
 	}
 
 	function showSync() {
+		if (window.Safety) Safety.report({ connected: connected(), waiting: D.queue.length, problem, retry: sync });  // warns at the top if changes are stuck
 		const waiting = D.queue.length, changes = waiting === 1 ? '1 change' : `${waiting} changes`;
 		let text;
 		if (!connected()) text = 'Saved on this device only. Turn on sync in Settings.';
