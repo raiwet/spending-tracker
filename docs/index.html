@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<!--
+	Spending Tracker
+	Records what you spend each day, with totals by day, month and year, and a
+	search. Saves on the device first, then to your own Google Sheet through
+	/assets/tools/2026-12/sheet-script.gs (setup is in the Guide).
+
+	The Sheet has a row per purchase in a tab called "Spending", and your
+	categories in a tab called "Categories".
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+		<meta name="robots" content="noindex">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<title>Spending Tracker</title>
+		<meta name="description" content="Record what you spend each day, with daily, monthly and yearly totals.">
+
+		<link rel="icon" type="image/png" sizes="192x192" href="icon.png">  <!-- home screens need a PNG -->
+		<link rel="icon" type="image/svg+xml" href="icon.svg">
+		<link rel="apple-touch-icon" href="icon.png">
+		<link rel="stylesheet" href="/assets/tools/2026-12/scroll.css">
+		<link rel="stylesheet" href="/assets/tools/2026-12/tool.css">
+		<link rel="stylesheet" href="style.css">
+		<script src="/assets/tools/2026-12/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
+	</head>
+	<body>
+		<nav class="nav" id="site-nav" data-logo></nav>
+
+		<main class="tool">
+			<img class="logo" src="icon.svg" alt="">
+			<h1>Spending Tracker</h1>
+
+			<div class="choices views" role="radiogroup" aria-label="View">
+				<label><input type="radio" name="view" value="log" checked><span>Log</span></label>
+				<label><input type="radio" name="view" value="history"><span>History</span></label>
+				<label><input type="radio" name="view" value="totals"><span>Totals</span></label>
+			</div>
+			<div class="bar">
+				<p class="sync muted" id="sync" role="status"></p>
+			</div>
+
+			<!-- ── Log ─────────────────────────────── -->
+			<section id="view-log" class="side-split">
+				<div class="editing" id="editing" hidden>
+					<span>Editing <b id="editing-name"></b></span>
+					<button type="button" id="cancel-edit">Cancel</button>
+				</div>
+				<div class="pair">
+					<div><label for="date">Date</label><input id="date" type="date"></div>
+					<div><label for="amount">Amount</label><div class="money"><span aria-hidden="true">$</span><input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div></div>
+				</div>
+				<div><label for="item">Item</label><input id="item" type="text" list="items" autocomplete="off" maxlength="80" placeholder="Like: Coffee, Groceries, Bus pass"></div>
+				<div><label for="store">Store <span class="muted">(optional)</span></label><input id="store" type="text" list="stores" autocomplete="off" maxlength="60"></div>
+				<fieldset>
+					<legend>Category</legend>
+					<div class="choices cats" id="cats" role="radiogroup" aria-label="Category"></div>
+				</fieldset>
+				<div><label for="about">Description <span class="muted">(optional)</span></label><textarea id="about" rows="2" maxlength="400"></textarea></div>
+				<div class="row">
+					<button type="button" class="main" id="save">Add</button>
+					<button type="button" id="delete" hidden>Delete</button>
+				</div>
+				<datalist id="items"></datalist>
+				<datalist id="stores"></datalist>
+
+				<div class="side" id="day"></div>
+			</section>
+
+			<!-- ── History ─────────────────────────── -->
+			<section id="view-history" hidden>
+				<div class="pair search">
+					<div><label for="q">Search</label><input id="q" type="text" enterkeyhint="search" autocomplete="off" placeholder="Item, store, words…"></div>
+					<div><label for="q-cat">Category</label><select id="q-cat"></select></div>
+				</div>
+				<p class="muted found" id="found" role="status"></p>
+				<div id="history"></div>
+				<div class="row"><button type="button" id="more" hidden>Show more</button></div>
+			</section>
+
+			<!-- ── Totals ──────────────────────────── -->
+			<section id="view-totals" hidden>
+				<dl class="stats big" id="glance"></dl>
+				<div class="span-row">
+					<div class="choices" role="radiogroup" aria-label="Show">
+						<label><input type="radio" name="span" value="month" checked><span>Month</span></label>
+						<label><input type="radio" name="span" value="year"><span>Year</span></label>
+					</div>
+					<div><label class="sr" for="t-when">Which</label><select id="t-when"></select></div>
+				</div>
+				<dl class="stats" id="t-stats"></dl>
+				<h2 id="t-bars-title"></h2>
+				<div class="bars" id="t-bars"></div>
+				<h2>By category</h2>
+				<div class="bars" id="t-cats"></div>
+			</section>
+
+			<div class="foot">
+				<div id="toast-home"><div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span><button type="button" id="toast-undo" hidden>Undo</button></div></div>
+				<div class="nudge-row">
+					<div class="nudge" id="nudge" role="note" hidden>
+						<p>Connect a Google Sheet, so everything is saved there and on your other devices.</p>
+						<p><button type="button" class="link" id="nudge-settings">Open Settings</button> · <button type="button" class="link" data-open-guide>How to set it up</button></p>
+						<button type="button" class="nudge-close" id="nudge-close" aria-label="Hide this">×</button>
+					</div>
+				</div>
+				<button type="button" id="open-settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+				<button type="button" id="open-guide"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Guide</span></button>
+			</div>
+
+
+			<!-- ── Settings ────────────────────────── -->
+			<dialog id="settings" class="two-col" aria-labelledby="settings-title">
+				<div class="dialog-head"><h2 id="settings-title">Settings</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body">
+					<section class="part">
+					<h3 style="margin-top: 0">Sync</h3>
+					<p class="muted">Paste in the two things from setting up sync. The <button type="button" class="link" data-open-guide>Guide</button> shows how.</p>
+					<p class="sheet-state" id="sheet-state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="sheet-state-text"></span></p>
+					<div><label for="url">Script address</label><input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div><label for="key">Key</label><input id="key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div class="row"><button type="button" class="main" id="connect">Save</button><button type="button" id="edit-sheet">Edit</button></div>
+					<div class="row" id="disconnect-row"><button type="button" class="quiet" id="disconnect" hidden>Disconnect this device</button></div>
+					<p class="muted" id="connect-status" role="status"></p>
+					</section>
+					<section class="part">
+					<h3>Categories</h3>
+					<div class="row" style="margin-top: 0"><button type="button" id="add-cat">Add a category</button></div>
+					<div id="cat-list"></div>
+					</section>
+					<section class="part">
+					<h3>Import</h3>
+					<p class="muted">Spending from a CSV file, like a bank export. The <button type="button" class="link" data-open-guide="guide-import">Guide</button> shows the columns it reads.</p>
+					<div class="row"><button type="button" id="import">Choose a CSV file</button></div>
+					<input type="file" id="import-file" accept=".csv,text/csv" hidden>
+					</section>
+					<section class="part">
+					<h3>Backup</h3>
+					<p class="muted">Everything on this device, as a spreadsheet file.</p>
+					<div class="row"><button type="button" id="export">Download CSV</button></div>
+					</section>
+				</div>
+			</dialog>
+
+			<!-- ── A category ──────────────────────── -->
+			<dialog id="cat-dialog" aria-labelledby="cat-title">
+				<div class="dialog-head"><h2 id="cat-title">New category</h2><button type="button" data-close>Cancel</button></div>
+				<form class="dialog-body" id="cat-form" novalidate>
+					<div class="cat-fields">
+						<div><label for="cat-emoji">Emoji</label><input id="cat-emoji" type="text" autocomplete="off" maxlength="16" placeholder="🏷️"></div>
+						<div><label for="cat-name">Name</label><input id="cat-name" type="text" autocomplete="off" maxlength="30"></div>
+					</div>
+					<p class="muted" id="cat-status" role="status"></p>
+					<div class="row"><button class="main" id="cat-go">Add</button></div>
+				</form>
+			</dialog>
+
+			<!-- ── Import ──────────────────────────── -->
+			<dialog id="importer" aria-labelledby="import-title">
+				<div class="dialog-head"><h2 id="import-title">Import</h2><button type="button" data-close>Cancel</button></div>
+				<div class="dialog-body">
+					<p id="import-summary"></p>
+					<div class="row"><button type="button" class="main" id="import-go">Import</button></div>
+				</div>
+			</dialog>
+
+			<!-- ── Guide ───────────────────────────── -->
+			<dialog id="guide" class="two-col" aria-labelledby="guide-title">
+				<div class="dialog-head"><h2 id="guide-title">Guide</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body">
+					<section class="part">
+					<h3 style="margin-top: 0">Recording what you spend</h3>
+					<ol>
+						<li>Type the amount and what you bought. The store and a description are optional.</li>
+						<li>Pick a category. Items you've bought before fill in their last category and store for you.</li>
+						<li>Tap <b>Add</b>. That day's spending shows underneath, with its total, where you can edit it.</li>
+					</ol>
+					</section>
+					<section class="part">
+					<h3>History and Totals</h3>
+					<p><b>History</b> lists everything, newest first, a month at a time with each month's total. Search finds words in the item, store, category or description, and you can narrow it to one category. The total of what's found shows above the list.</p>
+					<p><b>Totals</b> shows today, this month and this year at a glance. Pick a month to see each day and what it went on, or a year to see each month.</p>
+					</section>
+					<section class="part">
+					<h3>Categories</h3>
+					<p>Each category has an emoji. Add, rename or remove them in <b>Settings → Categories</b>. Renaming moves everything in that category to the new name. Removing one keeps what you've recorded under it.</p>
+					</section>
+					<section class="part">
+					<h3 id="guide-import">Importing a CSV</h3>
+					<p>The first row names the columns, in any order. It needs <b>Date</b> and <b>Amount</b>, and can also have <b>Item</b>, <b>Store</b>, <b>Category</b> and <b>Description</b>.</p>
+					<pre>Date,Amount,Item,Store,Category
+2026-12-21,4.75,Latte,Starbucks,Coffee
+2026-12-21,63.20,Groceries,Sobeys,Groceries</pre>
+					<p>Dates can be 2026-12-21 or 12/21/2026. Amounts can have a $ sign. A category that isn't in your list yet gets added.</p>
+					</section>
+					<section class="part">
+					<h3>Saving</h3>
+					<p>Everything saves on this device right away, even with no signal, and goes to your Google Sheet when you're online. The line under the tabs says if anything is waiting.</p>
+					<p>Your categories are saved to the Sheet too, so every device you connect gets them.</p>
+					</section>
+					<section class="part">
+					<h3 id="guide-setup">Setting up your Google Sheet</h3>
+					<p>You only do this once. Other devices just need the address and key.</p>
+					<ol>
+						<li>Make a new Google Sheet, at <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>. Give it any name.</li>
+						<li>Choose <b>Extensions → Apps Script</b>. Delete what's there and paste in the script. <button type="button" id="copy-script" style="display: inline-flex; min-height: 36px; margin-top: 0.4rem">Copy the script</button></li>
+						<li>Save (the disk icon). Pick <b>setup</b> in the list beside <b>Run</b>, then tap Run.</li>
+						<li>Google asks for permission. Choose your account, then <b>Advanced → Go to … (unsafe)</b> and <b>Allow</b>. It says unsafe because Google hasn't reviewed your own script.</li>
+						<li>The <b>Execution log</b> shows <code>Your key: …</code>. Copy the key.</li>
+						<li>Choose <b>Deploy → New deployment</b>. Click the gear and pick <b>Web app</b>. Set <b>Execute as</b> to Me and <b>Who has access</b> to Anyone, then Deploy.</li>
+						<li>Copy the <b>Web app</b> address. Paste it and the key into Settings, and tap Save.</li>
+					</ol>
+					<p>"Anyone" lets this page reach the script, but nothing happens without your key. Keep the key private. If it ever gets out, run <b>newKey</b> the same way as setup.</p>
+					<p>If you change the script later, use <b>Deploy → Manage deployments</b>, edit, and pick a new version, so the address stays the same.</p>
+					</section>
+					<section class="part">
+					<h3>Privacy</h3>
+					<p>Your spending goes only to your own Google Sheet, and is kept on this device so it works offline.</p>
+					</section>
+				</div>
+			</dialog>
+		</main>
+
+		<script src="spending.js"></script>
+		<script src="app.js"></script>
+	</body>
+</html>

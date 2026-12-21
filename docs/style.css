@@ -1,0 +1,167 @@
+/* The tool's own colours. look.js swaps in the site's when you come from raiwet.ca. */
+:where(html) { --brand: #4d7c0f; }
+@media (prefers-color-scheme: dark) { :where(html) { --brand: #a3d95b; } }
+.tool .logo { margin-bottom: 1rem; }
+.tool h1 { margin-bottom: 1.2rem; }
+.tool input[type="date"] { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 1.1rem; border: 2px solid var(--brand); border-radius: var(--box-radius); background: var(--box-bg); color: var(--text); font: inherit; font-size: 1rem; -webkit-appearance: none; appearance: none; }
+.tool input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.tool input[type="number"] { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 1rem; border: 2px solid var(--brand); border-radius: var(--box-radius); background: var(--box-bg); color: var(--text); font: inherit; font-size: 1rem; }
+.tool h2 { margin: 0 0 0.6rem; font-size: 1.15rem; }
+.tool section > * + * { margin-top: 1rem; }
+
+/* Log, History, Totals */
+.views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 4px; border-radius: 999px; background: var(--pill-bg); }
+.views span { min-height: 40px; padding: 0 1rem; border: 0; font-weight: 500; transition: background-color 0.15s, color 0.15s; }
+.views label:hover input:not(:checked) + span { background: color-mix(in srgb, var(--brand) 12%, transparent); }
+.views input:checked + span { background: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.views input:focus-visible + span { outline-offset: -3px; }
+
+/* On a computer: as wide as the rest of the site, with a column beside the form */
+@media (min-width: 960px) {
+	main.tool { max-width: calc(900px + 50px); }
+	.views { display: inline-grid; grid-template-columns: repeat(3, 8.5rem); }
+	.side-split:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+	.side-split > * { grid-column: 1; }
+	.side-split > .side { grid-column: 2; grid-row: 1 / span 40; position: sticky; top: 1.5rem; margin-top: 0 !important; }
+	.side-split:not(:has(> .side:not([hidden]):not(:empty))) { max-width: 40rem; grid-template-columns: minmax(0, 1fr); }
+	.side-split > .side:empty { display: none; }  /* nothing beside it: keep the form a comfortable width */
+	dialog { width: min(48rem, calc(100% - 3rem)); }
+	dialog.two-col { width: min(62rem, calc(100% - 3rem)); }  /* Settings and Guide: two columns, each topic kept whole */
+	dialog.two-col .dialog-body { columns: 2; column-gap: 2.5rem; }
+	dialog.two-col .part { break-inside: avoid; margin: 0 0 1.6rem; }
+	dialog.two-col .part > h3:first-child { margin-top: 0; }
+	.history-cols { columns: 2; column-gap: 2.5rem; }
+	.history-cols > * { break-inside: avoid; }
+}
+@media (max-width: 959px) { .desk-only { display: none !important; } }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin: 0.8rem 0 1.4rem; }
+.bar .sync { flex: 1 1 12rem; margin: 0; font-size: 0.95rem; line-height: 1.4; }
+/* Settings and Guide, under everything */
+.foot { position: relative; display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 2.4rem; }
+/* A bubble above Settings until a Sheet is connected */
+/* It takes its own room above the buttons, so it never covers Save */
+/* The bubble gets a row of its own above the buttons, however wide the screen */
+.nudge-row { flex: 0 0 100%; }
+.nudge-row:has(> .nudge[hidden]) { display: none; }
+.nudge { position: relative; max-width: 22rem; margin-bottom: 0.6rem; box-sizing: border-box; padding: 0.8rem 2.4rem 0.8rem 1rem; border-radius: 16px; background: var(--brand); color: var(--brand-ink); box-shadow: 0 6px 20px rgb(0 0 0 / 0.18); font-size: 0.95rem; line-height: 1.45; }
+.nudge[hidden] { display: none; }
+.nudge::after { content: ""; position: absolute; top: 100%; left: 2.2rem; border: 9px solid transparent; border-top-color: var(--brand); }
+.nudge p { margin: 0; }
+.nudge p + p { margin-top: 0.35rem; font-weight: 600; }
+.tool .nudge button.link { color: inherit; text-decoration-color: currentColor; }
+.tool .nudge .nudge-close { position: absolute; top: 0.3rem; right: 0.3rem; width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; font-size: 1.3rem; line-height: 1; }
+.tool .foot button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 40px; padding: 0.2rem 1.1rem 0.2rem 0.9rem; }
+.foot svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.editing { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.6rem 0.6rem 0.6rem 1.1rem; border-radius: 22px; background: var(--pill-bg); }
+.tool .editing button { min-height: 38px; }
+.hint { margin-top: 0.4rem !important; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.8rem; margin: 1rem 0 0; }
+.stats div { padding: 0.7rem 1rem; border-radius: 16px; background: var(--pill-bg); }
+.stats dt { font-size: 0.9rem !important; }
+.stats dd { margin: 0; font-size: 1.1rem !important; font-weight: 600; }
+
+/* The Sheet connection in Settings */
+.tool button.link { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: var(--brand); text-underline-offset: 0.2em; }
+.dialog-body h3[id] { scroll-margin-top: 0.8rem; }
+.sheet-state { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0.2rem 0 0 !important; padding: 0.35rem 1rem; border: 2px dashed color-mix(in srgb, var(--brand) 55%, var(--bg)); border-radius: 20px; font-size: 0.95rem !important; font-weight: 600; }
+.sheet-state svg { display: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.sheet-state.on { padding-left: 0.75rem; border: 2px solid var(--brand); background: var(--brand); color: var(--brand-ink); }
+.sheet-state.on svg { display: block; }
+.sheet-state.trouble { background: none; color: var(--text); }
+#disconnect-row { margin: -0.4rem 0 0; }
+#disconnect-row:has([hidden]) { display: none; }
+.tool button.quiet { flex: 0 1 auto; padding-left: 0; padding-right: 0; border-color: transparent; color: var(--text-muted); font-weight: 400; text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* Messages (toasts): pop up at the bottom for a few seconds */
+.toast { position: fixed; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 0.9rem; max-width: calc(100% - 2rem); box-sizing: border-box; padding: 0.7rem 1.2rem; border-radius: 18px; background: var(--brand); color: var(--brand-ink); box-shadow: 0 8px 28px rgb(0 0 0 / 0.25); font-weight: 600; opacity: 0; pointer-events: none; transform: translate(-50%, 1rem); transition: opacity 0.2s, transform 0.2s; }
+.toast.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.tool .toast button { flex: none; min-height: 32px; padding: 0.1rem 0.9rem; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--brand-ink) 22%, transparent); color: inherit; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+/* Edit (pencil) and remove (bin) buttons: round, just the icon; the label is read out */
+.tool button.icon-btn.icon-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; min-height: 40px; padding: 0; }
+.icon-btn svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Pop-ups */
+dialog { box-sizing: border-box; width: min(36rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); padding: 0; border: 0; border-radius: 20px; background: var(--bg); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); }
+dialog:focus { outline: none; }
+dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+html:has(dialog[open]) { overflow: hidden; }
+/* The header stays put and only the body scrolls, so the scroll bar sits below the header */
+dialog[open] { display: flex; flex-direction: column; overflow: hidden; overflow: clip; }  /* clip: Safari can't scroll it either, so Done stays put */
+dialog { max-height: min(calc(100% - 1.5rem), calc(var(--vh, 100dvh) - 1.5rem)); }
+.dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.dialog-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1.2rem; background: var(--bg); border-bottom: 2px solid var(--pill-bg); }
+.dialog-head h2 { margin: 0 !important; }
+.tool .dialog-head button { min-height: 38px; }
+.dialog-body { padding: 1.2rem 1.2rem 1.6rem; }
+.dialog-body > * + *, .part > * + * { margin-top: 1rem; }
+.dialog-body h3 { margin: 1.6rem 0 0.4rem; font-size: 1.05rem; }
+.dialog-body p, .dialog-body ol, .dialog-body ul { margin-top: 0.4rem; margin-bottom: 0.4rem; }
+.dialog-body ol, .dialog-body ul { padding-left: 1.4rem; }
+.dialog-body li + li { margin-top: 0.3rem; }
+.dialog-body li::marker { color: var(--brand); }
+.dialog-body code { font-size: 0.95em; overflow-wrap: anywhere; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.pair > * { min-width: 0; }
+.list-item { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.35rem 0; border-top: 1px solid var(--pill-bg); }
+.tool .list-item button { min-height: 34px; padding: 0.1rem 0.8rem; font-weight: 400; }
+
+#cat-status.error { color: var(--brand); font-weight: 600; }
+#cat-form .bad { border-color: var(--brand); border-width: 3px; }
+.item-buttons { display: flex; gap: 0.4rem; flex: none; }
+
+/* ── Spending ─────────────────────────────── */
+.money { display: flex; align-items: center; border: 2px solid var(--brand); border-radius: var(--box-radius); background: var(--box-bg); }
+.money span { padding-left: 1rem; font-weight: 600; color: var(--text-muted); }
+.tool .money input { flex: 1; min-width: 0; padding-left: 0.4rem; border: 0; background: none; }
+.money:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.emo { font-size: 1.15em; line-height: 1; }
+.tool .cats .new-cat { min-height: 40px; padding: 0 1rem; border: 2px dashed var(--brand); background: none; font-weight: 500; }
+
+/* A purchase in a list */
+.spend { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0; border-top: 1px solid var(--pill-bg); }
+.spend > .emo { flex: none; width: 1.8rem; text-align: center; font-size: 1.35rem; }
+.spend > div { flex: 1; min-width: 0; }
+.spend b, .spend .muted, .spend .about { display: block; overflow-wrap: anywhere; }
+.spend .muted { font-size: 0.9rem; }
+.spend .about { margin-top: 0.15rem; font-size: 0.95rem; white-space: pre-line; }
+.spend.is-editing { background: var(--pill-bg); border-radius: 12px; padding-left: 0.5rem; padding-right: 0.5rem; }
+.amt { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.day-head, .month-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.3rem; }
+.day-head h2, .month-head h2 { margin: 0; }
+.month-head { margin-top: 1.6rem; }
+.month-head:first-child { margin-top: 0; }
+.month-so-far { margin-top: 0.8rem !important; padding-top: 0.6rem; border-top: 1px solid var(--pill-bg); }
+.found:empty { display: none; }
+
+/* Totals */
+.stats div { display: flex; flex-direction: column; }
+.stats .muted { font-size: 0.85rem; }
+.stats.big dd { font-size: 1.35rem !important; }
+.columns { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-bottom: 1.3rem; }
+.columns .col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.columns .fill { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--brand); }
+.columns .lab { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 0.25rem; font-size: 0.75rem; color: var(--text-muted); }
+.columns:not(.days) { gap: 6px; }
+.bar-row { display: flex; align-items: center; gap: 0.8rem; padding: 0.45rem 0; }
+.bar-row > .emo { flex: none; width: 1.8rem; text-align: center; font-size: 1.3rem; }
+.bar-row > div { flex: 1; min-width: 0; }
+.bar-top { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.3rem; }
+.bar-top .amt { font-weight: 500; color: var(--text-muted); }
+.meter { height: 8px; border-radius: 4px; background: var(--pill-bg); overflow: hidden; }
+.meter span { display: block; height: 100%; border-radius: 4px; background: var(--brand); }
+.span-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1rem; }
+.span-row .choices { flex: none; }
+.span-row > div:last-child { flex: 1 1 12rem; }
+.search { grid-template-columns: 1.4fr 1fr; }
+#view-totals h2 { margin-top: 1.8rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Categories in Settings */
+.cat-name { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.cat-name > .emo { flex: none; width: 1.6rem; text-align: center; font-size: 1.25rem; }
+.cat-count { display: block; font-size: 0.85rem; }
+.cat-fields { display: grid; grid-template-columns: 6rem 1fr; gap: 1rem; }
+.tool #cat-emoji { text-align: center; font-size: 1.3rem; }
+.dialog-body pre { overflow-x: auto; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--pill-bg); font-size: 0.85rem; }

@@ -1,0 +1,643 @@
+(function () {
+	const $ = id => document.getElementById(id);
+	const STORE = 'spending-tracker';
+	const today = () => new Date().toLocaleDateString('en-CA');  // 2026-12-21
+	const niceDate = d => new Date(d + 'T12:00').toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', year: d.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric' });
+	const monthName = m => new Date(m + '-15T12:00').toLocaleDateString('en-CA', { month: 'long', year: 'numeric' });
+	const uuid = () => crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+	const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+	const PENCIL = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+	const BIN = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg>';
+
+	// ── What's kept on this device ───────────────
+	// entries: every purchase. categories: your list. queue: changes the Sheet hasn't got yet.
+
+	let D;
+	try { D = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
+	D = Object.assign({ entries: {}, categories: S.STARTERS.slice(), queue: [], lastSync: 0 }, D || {});
+	D.settings = Object.assign({ url: '', key: '' }, D.settings || {});
+	const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
+
+	function queue(op) {
+		// A newer change to the same thing replaces the older one
+		D.queue = D.queue.filter(o => !(!o.id && o.type === op.type) && !(o.id && o.id === op.id));
+		D.queue.push(op);
+		keep();
+	}
+
+	// ── Syncing with the Sheet ───────────────────
+
+	let syncing = false, again = false, problem = '';
+	const connected = () => !!(D.settings.url && D.settings.key);
+	const headers = cols => cols.map(c => c[0]), formats = cols => cols.map(c => c[1]);
+
+	function toSheet(op) {
+		if (op.type === 'save') return D.entries[op.id] && { action: 'save', table: S.SPENDING, headers: headers(S.COLUMNS), formats: formats(S.COLUMNS), rows: [S.row(D.entries[op.id])] };
+		if (op.type === 'delete') return { action: 'delete', table: S.SPENDING, id: 'Entry ID', ids: [op.id] };
+		if (op.type === 'categories') return { action: 'replace', table: S.CATEGORIES, headers: headers(S.CATEGORY_COLUMNS), formats: formats(S.CATEGORY_COLUMNS), rows: D.categories.map(c => [c.emoji, c.name]) };
+	}
+
+	// Tells apart being offline from the Sheet not answering (a wrong address, or not shared with Anyone)
+	const reach = (url, options) => fetch(url, options).catch(() => { throw new Error(navigator.onLine ? 'unreachable' : 'offline'); });
+	async function sync() {
+		if (!connected()) return showSync();
+		if (syncing) { again = true; return; }
+		syncing = true;
+		problem = '';
+		showSync();
+		const sent = D.queue.slice();
+		try {
+			const answer = await reach(D.settings.url, {
+				method: 'POST',  // sent as plain text, which Google's servers accept from any site
+				body: JSON.stringify({ key: D.settings.key, ops: sent.map(toSheet).filter(Boolean), pull: [S.SPENDING, S.CATEGORIES] }),
+			}).then(r => r.json());
+			if (!answer.ok) throw new Error(answer.error === 'key' ? 'key' : 'sheet: ' + answer.error);
+			D.queue = D.queue.filter(op => !sent.includes(op));
+			// What the Sheet has, with any changes made while this was happening on top
+			const fresh = S.fromTable(answer.tables[S.SPENDING]);
+			for (const op of D.queue) {
+				if (op.type === 'save' && D.entries[op.id]) fresh[op.id] = D.entries[op.id];
+				if (op.type === 'delete') delete fresh[op.id];
+			}
+			D.entries = fresh;
+			const list = S.categoriesFrom(answer.tables[S.CATEGORIES]);
+			if (list.length && !D.queue.some(op => op.type === 'categories')) D.categories = list;
+			else if (!list.length) { queue({ type: 'categories' }); again = true; }
+			D.lastSync = Date.now();
+			keep();
+			renderAll();
+		} catch (err) {
+			problem = err instanceof SyntaxError ? 'not data' : err.message || 'something went wrong';  // SyntaxError: a web page came back, not data
+			if (!['key', 'offline', 'unreachable', 'not data'].includes(problem)) console.error(err);
+		} finally {
+			syncing = false;
+			showSync();
+			if (again) { again = false; sync(); }
+		}
+	}
+
+	function showSync() {
+		const waiting = D.queue.length, changes = waiting === 1 ? '1 change' : `${waiting} changes`;
+		let text;
+		if (!connected()) text = 'Saved on this device only. Turn on sync in Settings.';
+		else if (syncing) text = 'Syncing…';
+		else if (problem === 'key') text = 'Not syncing: the key is wrong. Check it in Settings.';
+		else if (problem === 'not data') text = 'Not syncing: the address sent back a web page, not data. Check that it ends in /exec and the script is deployed with access for Anyone.';
+		else if (problem === 'unreachable') text = 'Couldn\u2019t sync. Check the address in Settings, and that the script is deployed with access for Anyone.';
+		else if (problem === 'offline') text = waiting ? `Offline. ${changes} will sync when you're back online.` : 'Offline. Showing what\u2019s on this device.';
+		else if (problem) text = `Couldn't sync: ${problem}.`;
+		else text = waiting ? `${changes} waiting to sync.` : 'Synced.';
+		$('sync').textContent = text;
+		showNudge();
+	}
+
+	// ── Views ────────────────────────────────────
+
+	const view = () => document.querySelector('[name=view]:checked').value;
+	function showView() {
+		for (const v of ['log', 'history', 'totals']) $('view-' + v).hidden = view() !== v;
+		if (view() === 'history') renderHistory();
+		if (view() === 'totals') renderTotals();
+	}
+	document.querySelectorAll('[name=view]').forEach(r => r.addEventListener('change', showView));
+
+	// A category's emoji; one that's been removed from the list gets a plain tag
+	const emojiOf = name => (D.categories.find(c => c.name === name) || { emoji: '🏷️' }).emoji;
+	const catLabel = name => `${emojiOf(name)} ${name || 'No category'}`;
+
+	// ── Messages ─────────────────────────────────
+
+	// Messages pop up at the bottom for a few seconds, longer if there's more to read; a deletion offers Undo.
+	let toastTimer;
+	function say(text, undo) {
+		if (!text) return;  // nothing to say: let any message finish on its own
+		const t = $('toast');
+		clearTimeout(toastTimer);
+		$('toast-text').textContent = text;
+		$('toast-undo').hidden = !undo;
+		$('toast-undo').onclick = () => { hide(); undo(); };
+		// An open pop-up blocks taps outside it, so the toast goes inside the top one (or back under the page)
+		const host = [...document.querySelectorAll('dialog[open]')].pop() || $('toast-home');
+		if (t.parentElement !== host) { t.classList.remove('show'); host.append(t); }
+		requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+		const hide = () => t.classList.remove('show');
+		toastTimer = setTimeout(hide, Math.min(8000, (undo ? 6000 : 3000) + text.length * 30));
+	}
+
+	// ── Log ──────────────────────────────────────
+
+	let editing = null, cat = '';
+
+	function renderCats() {
+		const box = $('cats');
+		const names = D.categories.map(c => c.name);
+		if (cat && !names.includes(cat)) names.push(cat);  // editing something in a removed category
+		box.replaceChildren(...names.map(name => {
+			const input = el('input', { type: 'radio', name: 'cat', value: name, checked: name === cat });
+			input.addEventListener('change', () => { cat = name; });
+			return el('label', {}, input, el('span', { textContent: `${emojiOf(name)}\u2002${name}` }));
+		}), (() => {
+			const b = el('button', { type: 'button', className: 'new-cat', textContent: '+ New' });
+			b.setAttribute('aria-label', 'New category');
+			b.addEventListener('click', () => openCat(true));
+			return b;
+		})());
+	}
+	function setCat(name) {
+		cat = name || '';
+		document.querySelectorAll('[name=cat]').forEach(r => { r.checked = r.value === cat; });
+	}
+
+	// What you've bought and where, most used first, for the boxes to suggest
+	function renderSuggestions() {
+		const count = key => {
+			const n = {};
+			for (const e of Object.values(D.entries)) if (e[key]) n[e[key]] = (n[e[key]] || 0) + 1;
+			return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 200);
+		};
+		$('items').replaceChildren(...count('item').map(v => el('option', { value: v })));
+		$('stores').replaceChildren(...count('store').map(v => el('option', { value: v })));
+	}
+	// Something you've bought before: its last category and store fill in, if you haven't picked them
+	$('item').addEventListener('change', () => {
+		const item = $('item').value.trim().toLowerCase();
+		if (!item || editing) return;
+		const last = S.sorted(D.entries).find(e => e.item.toLowerCase() === item);
+		if (!last) return;
+		if (!cat) setCat(last.category);
+		if (!$('store').value.trim() && last.store) $('store').value = last.store;
+	});
+
+	function clearForm() {
+		editing = null;
+		for (const id of ['amount', 'item', 'store', 'about']) $(id).value = '';
+		setCat('');
+		$('editing').hidden = true;
+		$('delete').hidden = true;
+		$('save').textContent = 'Add';
+		renderCats();
+	}
+
+	function edit(id) {
+		const e = D.entries[id];
+		if (!e) return;
+		editing = id;
+		cat = e.category;
+		renderCats();
+		$('date').value = e.date;
+		$('amount').value = e.amount.toFixed(2);
+		$('item').value = e.item;
+		$('store').value = e.store;
+		$('about').value = e.about;
+		$('editing-name').textContent = `${e.item || e.category}, ${niceDate(e.date)}`;
+		$('editing').hidden = false;
+		$('delete').hidden = false;
+		$('save').textContent = 'Save';
+		document.querySelector('[name=view][value=log]').checked = true;
+		showView();
+		renderDay();
+		scrollTo({ top: 0, behavior: 'smooth' });
+	}
+
+	const same = (a, b) => ['date', 'amount', 'item', 'store', 'category', 'about'].every(k => String(a[k]) === String(b[k]));
+	$('save').addEventListener('click', () => {
+		const amount = S.num($('amount').value), item = $('item').value.trim().replace(/\s+/g, ' ');
+		if (amount === '' || amount <= 0) { $('amount').focus(); return say('Fill in the amount first.'); }
+		if (!item) { $('item').focus(); return say('Fill in what you bought.'); }
+		if (!cat) return say('Pick a category.');
+		const old = editing && D.entries[editing];
+		const entry = {
+			id: editing || uuid(), date: $('date').value || today(), amount: S.cents(amount), item,
+			store: $('store').value.trim().replace(/\s+/g, ' '), category: cat, about: $('about').value.trim(),
+			logged: old ? old.logged : new Date().toISOString(),
+		};
+		if (old && same(old, entry)) { clearForm(); renderDay(); return; }  // nothing changed: just close it
+		D.entries[entry.id] = entry;
+		queue({ type: 'save', id: entry.id });
+		say(old ? 'Changes saved.' : `Added ${S.fmt(entry.amount)}, ${entry.item}.`);
+		clearForm();
+		renderAll();
+		sync();
+	});
+	$('cancel-edit').addEventListener('click', () => { clearForm(); renderDay(); });
+	$('delete').addEventListener('click', () => {
+		const e = D.entries[editing];
+		if (!e) return;
+		delete D.entries[e.id];
+		queue({ type: 'delete', id: e.id });
+		clearForm();
+		renderAll();
+		sync();
+		say(`Deleted ${e.item}, ${S.fmt(e.amount)}.`, () => {  // Undo puts it back as it was
+			D.entries[e.id] = e;
+			queue({ type: 'save', id: e.id });
+			renderAll();
+			sync();
+			say(`${e.item} is back.`);
+		});
+	});
+	$('date').addEventListener('change', renderDay);
+
+	// One purchase in a list: emoji, what and where, the amount, and a pencil
+	function entryRow(e, withDate) {
+		const pencil = el('button', { type: 'button', className: 'icon-btn', innerHTML: PENCIL });
+		pencil.setAttribute('aria-label', `Edit ${e.item}, ${niceDate(e.date)}`);
+		pencil.addEventListener('click', () => edit(e.id));
+		const where = [withDate ? niceDate(e.date) : '', e.store, e.category].filter(Boolean).join(' · ');
+		return el('div', { className: 'spend' + (e.id === editing ? ' is-editing' : '') },
+			el('span', { className: 'emo', textContent: emojiOf(e.category), title: e.category }),
+			el('div', {}, el('b', { textContent: e.item || e.category }), el('span', { className: 'muted', textContent: where }),
+				...(e.about ? [el('span', { className: 'about', textContent: e.about })] : [])),
+			el('span', { className: 'amt', textContent: S.fmt(e.amount) }),
+			pencil);
+	}
+
+	// Beside the form: the day's spending, and the month so far
+	function renderDay() {
+		const d = $('date').value || today(), list = S.sorted(D.entries).filter(e => e.date === d);
+		const month = S.summary(D.entries, d.slice(0, 7) + '-01', d.slice(0, 7) + '-31').total;
+		$('day').replaceChildren(
+			el('div', { className: 'day-head' }, el('h2', { textContent: d === today() ? 'Today' : niceDate(d) }), el('span', { className: 'amt', textContent: S.fmt(S.total(list)) })),
+			...(list.length ? list.map(e => entryRow(e)) : [el('p', { className: 'muted', textContent: 'Nothing yet.' })]),
+			el('p', { className: 'muted month-so-far', textContent: `${monthName(d.slice(0, 7)).split(' ')[0]} so far: ${S.fmt(month)}` }));
+	}
+
+	// ── History ──────────────────────────────────
+
+	let shown = 60;
+	function renderHistory() {
+		const names = [...new Set(D.categories.map(c => c.name).concat(Object.values(D.entries).map(e => e.category).filter(Boolean)))];
+		const was = $('q-cat').value;
+		$('q-cat').replaceChildren(el('option', { value: '', textContent: 'All categories' }), ...names.map(n => el('option', { value: n, textContent: catLabel(n) })));
+		$('q-cat').value = names.includes(was) ? was : '';
+		const words = $('q').value, only = $('q-cat').value, list = S.search(D.entries, words, only);
+		$('found').textContent = words.trim() || only ? `${list.length === 1 ? '1 found' : `${list.length} found`} · ${S.fmt(S.total(list))}` : '';
+		const out = [];
+		let month = '';
+		const monthTotals = {};
+		for (const e of list) monthTotals[e.date.slice(0, 7)] = (monthTotals[e.date.slice(0, 7)] || 0) + e.amount;
+		for (const e of list.slice(0, shown)) {
+			if (e.date.slice(0, 7) !== month) {
+				month = e.date.slice(0, 7);
+				out.push(el('div', { className: 'month-head' }, el('h2', { textContent: monthName(month) }), el('span', { className: 'amt', textContent: S.fmt(monthTotals[month]) })));
+			}
+			out.push(entryRow(e, true));
+		}
+		$('history').replaceChildren(...(out.length ? out : [el('p', { className: 'muted', textContent: Object.keys(D.entries).length ? 'Nothing matches.' : 'Nothing recorded yet.' })]));
+		$('more').hidden = list.length <= shown;
+	}
+	$('q').addEventListener('input', () => { shown = 60; renderHistory(); });
+	$('q-cat').addEventListener('change', () => { shown = 60; renderHistory(); });
+	$('more').addEventListener('click', () => { shown += 60; renderHistory(); });
+
+	// ── Totals ───────────────────────────────────
+
+	function renderTotals() {
+		const t = today(), m = t.slice(0, 7), y = t.slice(0, 4);
+		const stat = (label, value, note) => el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: value }), ...(note ? [el('span', { className: 'muted', textContent: note })] : []));
+		$('glance').replaceChildren(
+			stat('Today', S.fmt(S.summary(D.entries, t, t).total)),
+			stat('This month', S.fmt(S.summary(D.entries, m + '-01', m + '-31').total)),
+			stat('This year', S.fmt(S.summary(D.entries, y + '-01-01', y + '-12-31').total)));
+
+		const span = document.querySelector('[name=span]:checked').value;
+		const dates = Object.values(D.entries).map(e => e.date).concat([t]);
+		const options = [...new Set(dates.map(d => span === 'month' ? d.slice(0, 7) : d.slice(0, 4)))].sort().reverse();
+		const was = $('t-when').value;
+		$('t-when').replaceChildren(...options.map(o => el('option', { value: o, textContent: span === 'month' ? monthName(o) : o })));
+		$('t-when').value = options.includes(was) ? was : options[0];
+		const when = $('t-when').value;
+		const from = span === 'month' ? when + '-01' : when + '-01-01', to = span === 'month' ? when + '-31' : when + '-12-31';
+		const s = S.summary(D.entries, from, to);
+
+		// Days so far in that month or year, for the daily average
+		const end = to < t ? new Date(span === 'month' ? new Date(when + '-01T12:00').getFullYear() : +when, span === 'month' ? new Date(when + '-01T12:00').getMonth() + 1 : 12, 0) : new Date(t + 'T12:00');
+		const days = Math.max(1, Math.round((end - new Date(from + 'T12:00')) / 864e5) + 1);
+		$('t-stats').replaceChildren(
+			stat('Total', S.fmt(s.total), `${s.list.length === 1 ? '1 purchase' : `${s.list.length} purchases`}`),
+			stat('Daily average', S.fmt(s.total / days), `over ${days === 1 ? '1 day' : `${days} days`}`),
+			stat('Biggest day', s.biggest ? S.fmt(s.biggest[1]) : '—', s.biggest ? niceDate(s.biggest[0]) : ''));
+
+		// A bar for each day of the month, or each month of the year
+		let bars;
+		if (span === 'month') {
+			const n = new Date(new Date(when + '-01T12:00').getFullYear(), new Date(when + '-01T12:00').getMonth() + 1, 0).getDate();
+			bars = Array.from({ length: n }, (_, i) => { const d = `${when}-${String(i + 1).padStart(2, '0')}`; return [String(i + 1), s.byDay[d] || 0, niceDate(d), (i + 1) % 5 === 1 || i + 1 === n]; });
+			$('t-bars-title').textContent = 'Each day';
+		} else {
+			bars = Array.from({ length: 12 }, (_, i) => { const k = `${when}-${String(i + 1).padStart(2, '0')}`; const name = new Date(k + '-15T12:00').toLocaleDateString('en-CA', { month: 'short' }); return [name.slice(0, 1), s.byMonth[k] || 0, monthName(k), true]; });
+			$('t-bars-title').textContent = 'Each month';
+		}
+		const top = Math.max(...bars.map(b => b[1]), 1);
+		$('t-bars').className = 'columns' + (span === 'month' ? ' days' : '');
+		$('t-bars').replaceChildren(...bars.map(([label, v, title, showLabel]) => {
+			const col = el('div', { className: 'col', title: `${title}: ${S.fmt(v)}` },
+				el('span', { className: 'fill', style: `height: ${Math.max(v ? 2 : 0, v / top * 100)}%` }),
+				el('span', { className: 'lab', textContent: showLabel ? label : '' }));
+			col.setAttribute('aria-label', `${title}: ${S.fmt(v)}`);
+			return col;
+		}));
+
+		// Where it went
+		const cats = Object.entries(s.byCat).sort((a, b) => b[1] - a[1]);
+		$('t-cats').className = 'bars';
+		$('t-cats').replaceChildren(...(cats.length ? cats.map(([name, v]) => el('div', { className: 'bar-row' },
+			el('span', { className: 'emo', textContent: emojiOf(name) }),
+			el('div', {}, el('div', { className: 'bar-top' }, el('span', { textContent: name }), el('span', { className: 'amt', textContent: `${S.fmt(v)} · ${Math.round(v / s.total * 100)}%` })),
+				el('div', { className: 'meter' }, el('span', { style: `width: ${v / cats[0][1] * 100}%` }))))) : [el('p', { className: 'muted', textContent: 'Nothing recorded then.' })]));
+	}
+	document.querySelectorAll('[name=span]').forEach(r => r.addEventListener('change', () => { $('t-when').value = ''; renderTotals(); }));
+	$('t-when').addEventListener('change', renderTotals);
+
+	// ── A bubble above Settings until a Sheet is connected ──
+
+	// Closing it hides it until the page is opened again
+	let nudgeClosed = false;
+	function showNudge() {
+		$('nudge').hidden = connected() || nudgeClosed;
+	}
+	$('nudge-close').addEventListener('click', () => {
+		nudgeClosed = true;
+		$('nudge').hidden = true;
+	});
+	$('nudge-settings').addEventListener('click', () => $('open-settings').click());
+
+	// ── Pop-ups ──────────────────────────────────
+
+
+	// Opening a pop-up focuses the pop-up itself, so Done isn't highlighted
+	const showModal = HTMLDialogElement.prototype.showModal;
+	HTMLDialogElement.prototype.showModal = function () {
+		showModal.call(this);
+		this.tabIndex = -1;
+		this.focus({ preventScroll: true });
+	};
+
+	// iPhone: keep pop-ups above the keyboard, and their header (with Done) in view
+	(function () {
+		const vv = window.visualViewport;
+		if (vv) {
+			// With the keyboard up, Safari shifts the page; an open pop-up is placed in what's actually
+			// on screen, above the keyboard, so the box you're typing in stays visible
+			const fit = () => {
+				document.documentElement.style.setProperty('--vh', vv.height + 'px');
+				const keyboard = vv.height < innerHeight - 80;
+				document.querySelectorAll('dialog[open]').forEach(d => {
+					if (keyboard) Object.assign(d.style, { top: vv.offsetTop + 8 + 'px', bottom: 'auto', margin: '0 auto', maxHeight: vv.height - 16 + 'px' });
+					else Object.assign(d.style, { top: '', bottom: '', margin: '', maxHeight: '' });
+					const f = d.querySelector(':focus');
+					if (keyboard && f && f.matches('input, textarea, select')) { d.scrollTop = 0; f.scrollIntoView({ block: 'nearest' }); }
+				});
+			};
+			vv.addEventListener('resize', fit);
+			vv.addEventListener('scroll', fit);
+			fit();
+		}
+		document.querySelectorAll('dialog').forEach(d => {
+			d.addEventListener('scroll', () => { if (d.scrollTop) d.scrollTop = 0; });
+			d.addEventListener('focusin', e => {
+				const body = d.querySelector('.dialog-body');
+				if (body && body.contains(e.target)) setTimeout(() => { d.scrollTop = 0; e.target.scrollIntoView({ block: 'nearest' }); }, 300);
+			});
+		});
+	})();
+
+	document.querySelectorAll('dialog').forEach(d => {
+		d.querySelector('[data-close]').addEventListener('click', () => d.close());
+		d.addEventListener('click', e => { if (e.target === d) d.close(); });  // tapping outside
+	});
+	$('open-guide').addEventListener('click', () => $('guide').showModal());
+
+	function openSettings() {
+		fillConnection();
+		renderCatList();
+		$('settings').showModal();
+	}
+	$('open-settings').addEventListener('click', openSettings);
+
+	// ── The Sheet connection ─────────────────────
+	// Once connected, the address and key are locked until you tap Edit.
+
+	let editingSheet = false;
+	function showConnection(message) {
+		const on = connected(), locked = on && !editingSheet;
+		for (const id of ['url', 'key']) { $(id).readOnly = locked; $(id).classList.toggle('locked', locked); }
+		$('connect').disabled = locked;
+		$('edit-sheet').disabled = !on;
+		$('edit-sheet').textContent = editingSheet ? 'Cancel' : 'Edit';
+		$('disconnect').hidden = !(on && editingSheet);
+		$('sheet-state').className = 'sheet-state' + (on ? ' on' : '') + (on && problem && problem !== 'offline' ? ' trouble' : '');
+		$('sheet-state-text').textContent = !on ? 'Not connected' : problem === 'key' ? 'Key not accepted' : problem && problem !== 'offline' ? 'Connected, but not syncing' : problem === 'offline' ? 'Connected, offline for now' : 'Sync is on';
+		$('connect-status').textContent = message !== undefined ? message : on ? $('sync').textContent : 'Paste in the address and key from setting up sync, then tap Save. The Guide shows how.';
+	}
+	function fillConnection() {
+		const c = { url: D.settings.url, key: D.settings.key };
+		$('url').value = c.url;
+		$('key').value = c.key;
+		editingSheet = false;
+		showConnection();
+	}
+	// The Guide link in Settings opens the Guide at the Sheet setup
+	document.querySelectorAll('[data-open-guide]').forEach(b => b.addEventListener('click', () => {
+		$('settings').close();
+		$('guide').showModal();
+		const at = $(b.dataset.openGuide || 'guide-setup');
+		if (at) at.scrollIntoView({ block: 'start' });
+	}));
+	$('edit-sheet').addEventListener('click', () => {
+		if (editingSheet) return fillConnection();  // Cancel puts back what was there
+		editingSheet = true;
+		showConnection('Change the address or key, then tap Save.');
+		$('url').focus();
+	});
+	$('connect').addEventListener('click', async () => {
+		const url = $('url').value.trim(), key = $('key').value.trim();
+		if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) {
+			showConnection('That address doesn\u2019t look right. It starts with https://script.google.com/macros/s/ and ends with /exec.');
+			return;
+		}
+		if (!key) { showConnection('Paste in the key too.'); return; }
+		Object.assign(D.settings, { url, key });
+		keep();
+		editingSheet = false;
+		showConnection('Connecting…');
+		await sync();
+		showConnection(problem ? $('sync').textContent : 'Connected. Your spending is syncing.');
+	});
+	$('disconnect').addEventListener('click', () => {
+		Object.assign(D.settings, { url: '', key: '' });
+		keep();
+		problem = '';
+		fillConnection();
+		showConnection('Sync is off on this device. Your spending stays here, and in what was already synced.');
+		showSync();
+	});
+
+	// ── Categories ───────────────────────────────
+
+	function renderCatList() {
+		const count = {};
+		for (const e of Object.values(D.entries)) count[e.category] = (count[e.category] || 0) + 1;
+		$('cat-list').replaceChildren(...D.categories.map(c => {
+			const pencil = el('button', { type: 'button', className: 'icon-btn', innerHTML: PENCIL });
+			pencil.setAttribute('aria-label', `Edit ${c.name}`);
+			pencil.addEventListener('click', () => openCat(false, c));
+			const bin = el('button', { type: 'button', className: 'icon-btn', innerHTML: BIN });
+			bin.setAttribute('aria-label', `Remove ${c.name}`);
+			bin.addEventListener('click', () => {
+				const at = D.categories.findIndex(x => x.name === c.name);  // by name: a sync may have brought a fresh copy
+				if (at < 0) return;
+				const [gone] = D.categories.splice(at, 1);
+				queue({ type: 'categories' });
+				renderCatList();
+				renderCats();
+				sync();
+				say(`Removed ${gone.name}. What's recorded under it stays.`, () => {
+					if (!D.categories.some(x => x.name === gone.name)) D.categories.splice(Math.min(at, D.categories.length), 0, gone);
+					queue({ type: 'categories' });
+					renderCatList();
+					renderCats();
+					sync();
+					say(`${gone.name} is back.`);
+				});
+			});
+			const n = count[c.name] || 0;
+			return el('div', { className: 'list-item' },
+				el('span', { className: 'cat-name' }, el('span', { className: 'emo', textContent: c.emoji }), el('span', {}, c.name, el('span', { className: 'muted cat-count', textContent: n ? (n === 1 ? '1 purchase' : `${n} purchases`) : '' }))),
+				el('span', { className: 'item-buttons' }, pencil, bin));
+		}));
+	}
+
+	// One pop-up for adding a category and for editing one. Renaming moves everything
+	// recorded under the old name. It remembers the category by name, since a sync can
+	// bring a fresh copy of the list while it's open.
+	let catFromPicker = false, changing = null;
+	function openCat(fromPicker, c) {
+		catFromPicker = fromPicker;
+		changing = c ? c.name : null;
+		$('cat-title').textContent = c ? 'Edit category' : 'New category';
+		$('cat-go').textContent = c ? 'Save' : 'Add';
+		$('cat-emoji').value = c ? c.emoji : '';
+		$('cat-name').value = c ? c.name : '';
+		catProblem('');
+		$('cat-dialog').showModal();
+		if (!c) $('cat-emoji').focus();
+	}
+	function catProblem(text, box) {
+		$('cat-status').textContent = text;
+		$('cat-status').classList.toggle('error', !!text);
+		document.querySelectorAll('#cat-form .bad').forEach(b => b.classList.remove('bad'));
+		if (box) { box.classList.add('bad'); box.focus(); }
+	}
+	$('add-cat').addEventListener('click', () => openCat(false));
+	$('cat-form').addEventListener('submit', e => {
+		e.preventDefault();
+		const emoji = $('cat-emoji').value.trim(), name = $('cat-name').value.trim().replace(/\s+/g, ' ');
+		if (!S.oneEmoji(emoji)) return catProblem('Pick one emoji, like 🛒 or ☕. On a phone, the emoji key is on the keyboard.', $('cat-emoji'));
+		if (!name) return catProblem('Give it a name.', $('cat-name'));
+		if (D.categories.some(x => x.name.toLowerCase() === name.toLowerCase() && x.name !== changing)) return catProblem('There\u2019s already a category with that name.', $('cat-name'));
+		let said;
+		if (changing) {
+			const c = D.categories.find(x => x.name === changing);
+			if (!c) return catProblem('That category was removed on another device.');
+			if (c.emoji === emoji && c.name === name) { $('cat-dialog').close(); return; }  // nothing changed
+			if (name !== c.name) {
+				// Rename: everything recorded under the old name moves to the new one
+				for (const x of Object.values(D.entries)) if (x.category === c.name) { x.category = name; queue({ type: 'save', id: x.id }); }
+				if (cat === c.name) cat = name;
+				said = `Renamed ${c.name} to ${name}.`;
+			} else said = `Saved ${name}.`;
+			Object.assign(c, { emoji, name });
+		} else {
+			D.categories.push({ emoji, name });
+			said = `Added ${emoji} ${name}.`;
+			if (catFromPicker) cat = name;
+		}
+		queue({ type: 'categories' });
+		$('cat-dialog').close();
+		renderAll();
+		renderCatList();
+		say(said);
+		sync();
+	});
+	$('cat-emoji').addEventListener('input', () => { if ($('cat-emoji').classList.contains('bad')) catProblem(''); });
+
+	// ── Import ───────────────────────────────────
+
+	let pending = [];
+	$('import').addEventListener('click', () => $('import-file').click());
+	$('import-file').addEventListener('change', async () => {
+		const file = $('import-file').files[0];
+		$('import-file').value = '';
+		if (!file) return;
+		const got = S.fromCSV(await file.text());
+		pending = got.entries;
+		if (got.problem || !pending.length) {
+			$('import-summary').textContent = got.problem || 'No purchases found in that file. The Guide shows the columns it reads.';
+			$('import-go').hidden = true;
+		} else {
+			const dates = pending.map(e => e.date).sort();
+			$('import-summary').textContent = `Found ${pending.length === 1 ? '1 purchase' : `${pending.length} purchases`} from ${niceDate(dates[0])} to ${niceDate(dates[dates.length - 1])}, ${S.fmt(S.total(pending))} in all.` + (got.skipped ? ` ${got.skipped} row${got.skipped === 1 ? ' was' : 's were'} skipped, with no date or amount.` : '');
+			$('import-go').hidden = false;
+		}
+		$('settings').close();
+		$('importer').showModal();
+	});
+	$('import-go').addEventListener('click', () => {
+		const now = new Date().toISOString();
+		for (const p of pending) {
+			const category = p.category || 'Other';
+			if (!D.categories.some(c => c.name.toLowerCase() === category.toLowerCase())) { D.categories.push({ emoji: '🏷️', name: category }); queue({ type: 'categories' }); }
+			const name = D.categories.find(c => c.name.toLowerCase() === category.toLowerCase()).name;
+			const e = { id: uuid(), date: p.date, amount: p.amount, item: p.item || name, store: p.store, category: name, about: p.about, logged: now };
+			D.entries[e.id] = e;
+			queue({ type: 'save', id: e.id });
+		}
+		const n = pending.length;
+		pending = [];
+		$('importer').close();
+		renderAll();
+		say(`Imported ${n === 1 ? '1 purchase' : `${n} purchases`}.`);
+		sync();
+	});
+
+	$('copy-script').addEventListener('click', async () => {
+		const button = $('copy-script');
+		try {
+			const text = fetch('/assets/tools/2026-12/sheet-script.gs').then(r => { if (!r.ok) throw new Error(); return r.text(); });
+			// Safari needs the copy to start right at the tap, so it's given the download to wait for
+			if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(t => new Blob([t], { type: 'text/plain' })) })]);
+			else await navigator.clipboard.writeText(await text);
+			button.textContent = 'Copied';
+		} catch (e) {
+			button.textContent = 'Couldn\u2019t copy';
+			open('/assets/tools/2026-12/sheet-script.gs', '_blank', 'noopener');
+		}
+		setTimeout(() => { button.textContent = 'Copy the script'; }, 2000);
+	});
+
+
+	$('export').addEventListener('click', () => {
+		const cell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+		const lines = [S.COLUMNS.map(c => c[0])].concat(S.sorted(D.entries).map(S.row));
+		const link = el('a', { href: URL.createObjectURL(new Blob([lines.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })), download: `spending-${today()}.csv` });
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+	});
+
+	// ── Starting up ──────────────────────────────
+
+	function renderAll() {
+		renderCats();
+		renderSuggestions();
+		renderDay();
+		if (view() === 'history') renderHistory();
+		if (view() === 'totals') renderTotals();
+	}
+	$('date').value = today();
+	renderAll();
+	showSync();
+	sync();
+	addEventListener('online', sync);
+	document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - D.lastSync > 60000) sync(); });
+})();
