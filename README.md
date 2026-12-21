@@ -1,6 +1,6 @@
 # Spending Tracker
 
-Records what you spend each day (item, store, category, description), with daily, monthly and yearly totals, a search, and categories with emoji icons that you can add, rename and remove. Saves on the device first, then to its own Google Sheet.
+Records what you spend each day (item, store, location, category, description), with daily, monthly and yearly totals, a search, and categories with emoji icons that you can add, rename and remove. Saves on the device first, then to its own Google Sheet.
 
 Live at **[raiwet.ca/spending-tracker](https://raiwet.ca/spending-tracker/)**, served by GitHub Pages from `docs/`.
 
@@ -12,6 +12,8 @@ Live at **[raiwet.ca/spending-tracker](https://raiwet.ca/spending-tracker/)**, s
 | `docs/style.css` | This tool's own styles |
 | `docs/spending.js` | Spending as data: Sheet rows, categories, totals and CSV imports |
 | `docs/app.js` | The page itself |
+
+It also loads `/subscription-tracker/subs.js`, so each renewal in the [Subscription Tracker](https://raiwet.ca/subscription-tracker/) is added to your spending on its date.
 | `docs/icon.svg`, `docs/icon.png` | Its icon (the PNG is for home screens) |
 
 ## Shared files

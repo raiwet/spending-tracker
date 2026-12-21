@@ -11,7 +11,7 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
-		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://nominatim.openstreetmap.org; form-action 'none'; base-uri 'none'">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://nominatim.openstreetmap.org https://www.bankofcanada.ca https://api.frankfurter.dev; form-action 'none'; base-uri 'none'">
 		<meta name="robots" content="noindex">
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 		<title>Spending Tracker</title>
@@ -187,6 +187,10 @@
 					</ol>
 					</section>
 					<section class="part">
+					<h3>Subscriptions</h3>
+					<p>Subscriptions in the <a href="/subscription-tracker/">Subscription Tracker</a> are added here on each renewal date, the next time this page is opened, under their category and marked as a subscription. Ones in another currency are converted at that day's Bank of Canada rate, unless you've typed the exact charge. Change or delete them like any purchase; a deleted one doesn't come back. This needs both tools on the same Sheet.</p>
+					</section>
+					<section class="part">
 					<h3>Location</h3>
 					<p>Optional. Type a place, pick one you've used before, or tap the pin to fill in where you are. The pin asks your browser for your location, then looks up the town's name on OpenStreetMap; that only happens when you tap it. Purchases with a pinned location get a map link.</p>
 					</section>
@@ -238,6 +242,7 @@
 
 		<script src="/assets/tools/2026-12/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
 		<script src="spending.js"></script>
+		<script src="/subscription-tracker/subs.js"></script>  <!-- renewals from the Subscription Tracker -->
 		<script src="app.js"></script>
 	</body>
 </html>

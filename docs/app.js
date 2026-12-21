@@ -14,7 +14,7 @@
 
 	let D;
 	try { D = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
-	D = Object.assign({ entries: {}, categories: S.STARTERS.slice(), queue: [], lastSync: 0 }, D || {});
+	D = Object.assign({ entries: {}, categories: S.STARTERS.slice(), queue: [], lastSync: 0, subs: {}, charges: {}, subsAt: 0 }, D || {});
 	D.settings = Object.assign({ url: '', key: '' }, D.settings || {});
 	const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
 
@@ -34,6 +34,7 @@
 	function toSheet(op) {
 		if (op.type === 'save') return D.entries[op.id] && { action: 'save', table: S.SPENDING, headers: headers(S.COLUMNS), formats: formats(S.COLUMNS), rows: [S.row(D.entries[op.id])] };
 		if (op.type === 'delete') return { action: 'delete', table: S.SPENDING, id: 'Entry ID', ids: [op.id] };
+		if (op.type === 'charge') return { action: 'save', table: SUB.CHARGES, headers: headers(SUB.CHARGE_COLUMNS), formats: formats(SUB.CHARGE_COLUMNS), rows: [[op.sub, D.charges[op.sub]]] };
 		if (op.type === 'categories') return { action: 'replace', table: S.CATEGORIES, headers: headers(S.CATEGORY_COLUMNS), formats: formats(S.CATEGORY_COLUMNS), rows: D.categories.map(c => [c.emoji, c.name]) };
 	}
 
@@ -49,7 +50,7 @@
 		try {
 			const answer = await reach(D.settings.url, {
 				method: 'POST',  // sent as plain text, which Google's servers accept from any site
-				body: JSON.stringify({ key: D.settings.key, ops: sent.map(toSheet).filter(Boolean), pull: [S.SPENDING, S.CATEGORIES] }),
+				body: JSON.stringify({ key: D.settings.key, ops: sent.map(toSheet).filter(Boolean), pull: [S.SPENDING, S.CATEGORIES, SUB.TABLE, SUB.CHARGES] }),
 			}).then(r => r.json());
 			if (!answer.ok) throw new Error(answer.error === 'key' ? 'key' : 'sheet: ' + answer.error);
 			D.queue = D.queue.filter(op => !sent.includes(op));
@@ -63,9 +64,15 @@
 			const list = S.categoriesFrom(answer.tables[S.CATEGORIES]);
 			if (list.length && !D.queue.some(op => op.type === 'categories')) D.categories = list;
 			else if (!list.length) { queue({ type: 'categories' }); again = true; }
+			// Subscriptions, and how far their renewals have been added (the later date wins)
+			D.subs = SUB.fromTable(answer.tables[SUB.TABLE]);
+			D.subsAt = Date.now();
+			const done = SUB.chargesFrom(answer.tables[SUB.CHARGES]);
+			for (const k in done) if (!(D.charges[k] >= done[k])) D.charges[k] = done[k];
 			D.lastSync = Date.now();
 			keep();
 			renderAll();
+			setTimeout(addRenewals);
 		} catch (err) {
 			problem = err instanceof SyntaxError ? 'not data' : err.message || 'something went wrong';  // SyntaxError: a web page came back, not data
 			if (!['key', 'offline', 'unreachable', 'not data'].includes(problem)) console.error(err);
@@ -104,6 +111,52 @@
 	// A category's emoji; one that's been removed from the list gets a plain tag
 	const emojiOf = name => (D.categories.find(c => c.name === name) || { emoji: '🏷️' }).emoji;
 	const catLabel = name => `${emojiOf(name)} ${name || 'No category'}`;
+
+	// ── Subscription renewals ────────────────────
+	// Each renewal from the Subscription Tracker goes in on its date, once. The last one added
+	// is noted in the Sheet, so one you delete isn't added again, on any device.
+
+	function subscriptions() {
+		const here = SUB.onDevice();  // the Subscription Tracker on this device, if it's newer than the last sync
+		if (here && here.subs && (!connected() || (here.queue || []).length || (here.lastSync || 0) > D.subsAt)) return Object.values(here.subs);
+		return Object.values(D.subs || {});
+	}
+	let adding = false;
+	async function addRenewals() {
+		if (adding) return;
+		adding = true;
+		const added = [];
+		try {
+			for (const s of subscriptions()) {
+				if (!s.toSpending) continue;
+				const from = D.charges[s.id] && D.charges[s.id] > (s.spendFrom || '') ? D.charges[s.id] : s.spendFrom;
+				for (const d of SUB.renewals(s, from, today())) {
+					let amount, note = '';
+					try {
+						amount = await SUB.cadOn(s, d);
+						if (s.currency !== 'CAD' && (s.cad === '' || s.cad === undefined)) note = `${SUB.money(s.amount, s.currency)} at ${(amount / s.amount).toFixed(4)}`;
+					} catch (e) { break; }  // no exchange rate yet (offline): try again next time
+					const id = `sub-${s.id}-${d}`;
+					if (!D.entries[id]) {
+						D.entries[id] = { id, date: d, amount, item: s.service, store: s.company || '', category: s.category || 'Other', about: note, location: '', lat: '', lng: '', logged: new Date().toISOString() };
+						queue({ type: 'save', id });
+						added.push(s.service);
+					}
+					D.charges[s.id] = d;
+					queue({ type: 'charge', id: 'charge:' + s.id, sub: s.id });
+				}
+			}
+		} finally {
+			adding = false;
+		}
+		if (!added.length) return;
+		keep();
+		renderAll();
+		const names = [...new Set(added)];
+		say(`Added ${added.length === 1 ? 'a subscription renewal' : `${added.length} subscription renewals`}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ', and more' : ''}.`);
+		sync();
+	}
+	const fromSub = e => e.id.startsWith('sub-');
 
 	// ── Messages ─────────────────────────────────
 
@@ -324,7 +377,7 @@
 		const pencil = el('button', { type: 'button', className: 'icon-btn', innerHTML: PENCIL });
 		pencil.setAttribute('aria-label', `Edit ${e.item}, ${niceDate(e.date)}`);
 		pencil.addEventListener('click', () => edit(e.id));
-		const where = [withDate ? niceDate(e.date) : '', e.store, e.category].filter(Boolean).join(' · ');
+		const where = [withDate ? niceDate(e.date) : '', e.store, e.category, fromSub(e) ? 'Subscription' : ''].filter(Boolean).join(' · ');
 		return el('div', { className: 'spend' + (e.id === editing ? ' is-editing' : '') },
 			el('span', { className: 'emo', textContent: emojiOf(e.category), title: e.category }),
 			el('div', {}, el('b', { textContent: e.item || e.category }), el('span', { className: 'muted', textContent: where }),
@@ -719,6 +772,7 @@
 	renderAll();
 	showSync();
 	sync();
+	if (!connected()) addRenewals();  // with a Sheet, this waits for it, so nothing deleted elsewhere comes back
 	addEventListener('online', sync);
 	document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - D.lastSync > 60000) sync(); });
 })();
