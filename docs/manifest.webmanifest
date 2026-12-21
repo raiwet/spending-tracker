@@ -1,0 +1,29 @@
+{
+	"id": "/spending-tracker/",
+	"name": "Spending Tracker",
+	"short_name": "Spending",
+	"description": "Record what you spend each day, with daily, monthly and yearly totals.",
+	"start_url": "/spending-tracker/",
+	"scope": "/spending-tracker/",
+	"display": "standalone",
+	"background_color": "#ffffff",
+	"theme_color": "#4d7c0f",
+	"icons": [
+		{
+			"src": "icon.png",
+			"sizes": "192x192",
+			"type": "image/png"
+		},
+		{
+			"src": "icon-512.png",
+			"sizes": "512x512",
+			"type": "image/png"
+		},
+		{
+			"src": "icon-maskable.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		}
+	]
+}

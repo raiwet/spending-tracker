@@ -11,7 +11,7 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
-		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://nominatim.openstreetmap.org https://www.bankofcanada.ca https://api.frankfurter.dev; form-action 'none'; base-uri 'none'">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; worker-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://nominatim.openstreetmap.org https://www.bankofcanada.ca https://api.frankfurter.dev; form-action 'none'; base-uri 'none'">
 		<meta name="robots" content="noindex">
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 		<title>Spending Tracker</title>
@@ -32,6 +32,8 @@
 		<link rel="icon" type="image/png" sizes="192x192" href="icon.png">  <!-- home screens need a PNG -->
 		<link rel="icon" type="image/svg+xml" href="icon.svg">
 		<link rel="apple-touch-icon" href="icon.png">
+		<link rel="manifest" href="manifest.webmanifest">  <!-- installable as an app -->
+		<meta name="theme-color" content="#4d7c0f">
 		<link rel="stylesheet" href="/assets/tools/2026-12/scroll.css">
 		<link rel="stylesheet" href="/assets/tools/2026-12/tool.css">
 		<link rel="stylesheet" href="style.css">
@@ -39,6 +41,7 @@
 		<script src="/assets/tools/2026-12/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
 		<script src="/assets/tools/2026-12/remember.js" data-remember="view hist span"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
 		<script src="/assets/tools/2026-12/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
+		<script src="/assets/tools/2026-12/install.js" defer></script>  <!-- works offline, and can be installed -->
 </head>
 	<body>
 		<nav class="nav" id="site-nav" data-logo></nav>
