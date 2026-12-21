@@ -175,14 +175,16 @@ dialog { max-height: min(calc(100% - 1.5rem), calc(var(--vh, 100dvh) - 1.5rem));
 .spend .place a { color: inherit; }
 
 /* Category: Expand shows every category, A to Z; Collapse goes back to the recent ones */
-.tool .cats .all-cats { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 1rem 0 0.8rem; font-weight: 500; }
+.tool .cats .all-cats.all-cats { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 1rem 0 0.8rem; border: 2px solid var(--brand); background: var(--bg); color: var(--brand); font-weight: 600; }
+.tool .cats .all-cats.all-cats:hover { background: color-mix(in srgb, var(--brand) 10%, var(--bg)); }
 .all-cats svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* History on a phone: Category on its own row, so neither box is squeezed */
 @media (max-width: 600px) { .search { grid-template-columns: 1fr; gap: 1rem; } }
 
 /* History as a calendar */
-.hist-mode span { min-height: 38px; }
+.hist-mode span { gap: 0.45rem; min-height: 38px; padding-left: 0.9rem; }
+.hist-mode svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .month-nav { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.8rem; }
 .month-nav h2 { margin: 0 !important; min-width: 9.5rem; text-align: center; }
 .month-nav .amt { margin-left: auto; }

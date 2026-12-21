@@ -237,7 +237,10 @@
 		newBtn.addEventListener('click', () => openCat(true));
 		box.replaceChildren(newBtn, ...names.map(name => {
 			const input = el('input', { type: 'radio', name: 'cat', value: name, checked: name === cat });
-			input.addEventListener('change', () => { cat = name; });
+			// Tapping the picked one again un-picks it
+			input.addEventListener('click', () => {
+				if (cat === name) { input.checked = false; cat = ''; } else cat = name;
+			});
 			return el('label', {}, input, el('span', { textContent: `${emojiOf(name)}\u2002${name}` }));
 		}), ...(many ? [(() => {
 			const b = el('button', { type: 'button', className: 'all-cats', innerHTML: `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="${allCats ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg>${allCats ? 'Collapse' : 'Expand'}` });

@@ -35,7 +35,7 @@
 			<div class="choices views" role="radiogroup" aria-label="View">
 				<label><input type="radio" name="view" value="log" checked><span>Log</span></label>
 				<label><input type="radio" name="view" value="history"><span>History</span></label>
-				<label><input type="radio" name="view" value="totals"><span>Totals</span></label>
+				<label><input type="radio" name="view" value="totals"><span>Statistics</span></label>
 			</div>
 			<div class="bar">
 				<p class="sync muted" id="sync" role="status"></p>
@@ -84,8 +84,8 @@
 					<div><label for="q-cat">Category</label><select id="q-cat"></select></div>
 				</div>
 				<div class="choices hist-mode" role="radiogroup" aria-label="Show as">
-					<label><input type="radio" name="hist" value="list" checked><span>List</span></label>
-					<label><input type="radio" name="hist" value="calendar"><span>Calendar</span></label>
+					<label><input type="radio" name="hist" value="list" checked><span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>List</span></label>
+					<label><input type="radio" name="hist" value="calendar"><span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</span></label>
 				</div>
 				<p class="muted found" id="found" role="status"></p>
 				<div id="hist-list">
@@ -212,10 +212,10 @@
 					<p>Optional. Type a place, pick one you've used before, or tap the pin to fill in where you are. The pin asks your browser for your location, then looks up the town's name on OpenStreetMap; that only happens when you tap it. Purchases with a pinned location get a map link.</p>
 					</section>
 					<section class="part">
-					<h3>History and Totals</h3>
+					<h3>History and Statistics</h3>
 					<p><b>History</b> lists everything, newest first, a month at a time with each month's total. Search finds words in the item, store, category, description or location, and you can narrow it to one category. The total of what's found shows above the list.</p>
 					<p>Switch History to <b>Calendar</b> to see a month at a glance: each day's total, shaded darker the more you spent, with the categories it went on, biggest first. On a computer, each week's total is on the right. Tap a day to see its purchases. Search and the category filter work here too.</p>
-					<p><b>Totals</b> shows today, this month and this year at a glance. Pick a month to see each day and what it went on, or a year to see each month.</p>
+					<p><b>Statistics</b> shows today, this month and this year at a glance. Pick a month to see each day and what it went on, or a year to see each month.</p>
 					</section>
 					<section class="part">
 					<h3>Categories</h3>
