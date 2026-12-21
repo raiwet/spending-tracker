@@ -204,6 +204,20 @@
 					</ol>
 					</section>
 					<section class="part">
+					<h3 id="guide-link">Adding from an iOS Shortcut</h3>
+					<p>A Shortcut can open a link that fills in a purchase, or adds it straight away:</p>
+					<pre>https://raiwet.ca/spending-tracker/?amount=4.75&amp;item=Latte&amp;store=Starbucks&amp;category=Coffee&amp;save=yes</pre>
+					<ul>
+						<li><b>amount</b>: needed to add. A $ sign is fine.</li>
+						<li><b>item</b>: what you bought. If it's left out, the store is used.</li>
+						<li><b>category</b>: one of your category names, or its emoji. If it's left out, an item you've bought before gets its last category.</li>
+						<li><b>store</b> (or <b>merchant</b>), <b>description</b>, <b>location</b>, <b>lat</b> and <b>lng</b>, and <b>date</b> as 2026-12-21 (today if left out): optional.</li>
+						<li><b>save=yes</b> adds it right away. Without it, the form is filled in for you to check and tap Add; that also happens if something it needs is missing.</li>
+					</ul>
+					<p>To make one: in the Shortcuts app, add <b>Ask for Input</b> steps (a Number for the amount, Text for the item), <b>Choose from List</b> with your categories, then a <b>URL</b> step with the link above using those answers, and <b>Open URLs</b>. Put each typed answer through <b>URL Encode</b> first, so spaces and symbols come through.</p>
+					<p>For Apple Pay: make an automation in Shortcuts with <b>Transaction</b> as its trigger, and use its Amount and Merchant in the link (merchant=…), leaving out save=yes so you can pick a category.</p>
+					</section>
+					<section class="part">
 					<h3>Subscriptions</h3>
 					<p>Subscriptions in the <a href="/subscription-tracker/">Subscription Tracker</a> are added here on each renewal date, the next time this page is opened, under their category and marked as a subscription. Ones in another currency are converted at that day's Bank of Canada rate, unless you've typed the exact charge. Change or delete them like any purchase; a deleted one doesn't come back. This needs both tools on the same Sheet.</p>
 					</section>

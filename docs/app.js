@@ -849,8 +849,51 @@
 		if (view() === 'history') renderHistory();
 		if (view() === 'totals') renderTotals();
 	}
+	// ── Adding from a link, like an iOS Shortcut ──
+	// raiwet.ca/spending-tracker/?amount=4.75&item=Latte&store=Starbucks&category=Coffee&save=yes
+	// fills in the form; with save=yes it's added straight away. The Guide lists everything it reads.
+
+	function fromLink() {
+		const q = new URLSearchParams(location.search);
+		if (!['amount', 'item', 'store'].some(k => q.has(k))) return;
+		const asked = location.search;
+		history.replaceState(null, '', location.pathname + location.hash);  // so a reload doesn't add it twice
+		try {  // the same link opened twice within two minutes is only used once
+			const last = JSON.parse(sessionStorage.getItem('spending-link') || 'null');
+			if (last && last.q === asked && Date.now() - last.at < 120000) return;
+			sessionStorage.setItem('spending-link', JSON.stringify({ q: asked, at: Date.now() }));
+		} catch (e) {}
+		const get = k => (q.get(k) || '').trim().replace(/\s+/g, ' ');
+		const amount = S.num(get('amount').replace(/[^\d.,-]/g, ''));  // "$4.75" or "CA$4.75" from Apple Pay
+		const store = get('store') || get('merchant');
+		const item = get('item') || store;
+		const want = get('category');
+		const c = want && D.categories.find(x => x.name.toLowerCase() === want.toLowerCase() || x.emoji === want);
+		const date = /^\d{4}-\d{2}-\d{2}$/.test(get('date')) ? get('date') : today();
+		clearForm();
+		$('date').value = date;
+		if (amount !== '') $('amount').value = Math.abs(amount).toFixed(2);
+		$('item').value = item;
+		$('store').value = store;
+		$('about').value = get('description') || get('note');
+		$('location').value = get('location');
+		const la = S.num(get('lat')), lo = S.num(get('lng') || get('lon'));
+		if (get('location') && la !== '' && lo !== '' && Math.abs(la) <= 90 && Math.abs(lo) <= 180) { lat = la; lng = lo; }
+		if (c) setCat(c.name);
+		else if (item) $('item').dispatchEvent(new Event('change'));  // something bought before: its last category
+		renderCats();
+		renderDay();
+		document.querySelector('[name=view][value=log]').checked = true;
+		showView();
+		const save = /^(1|yes|true|y)$/i.test(get('save'));
+		if (save && amount > 0 && item && cat) return $('save').click();
+		const missing = !(amount > 0) ? 'the amount' : !item ? 'what you bought' : !cat ? (want ? `a category (there's none called ${want})` : 'a category') : '';
+		say(missing ? `Filled in from your shortcut. Add ${missing}, then tap Add.` : 'Filled in from your shortcut. Check it, then tap Add.');
+	}
+
 	$('date').value = today();
 	renderAll();
+	fromLink();
 	showSync();
 	sync();
 	if (!connected()) addRenewals();  // with a Sheet, this waits for it, so nothing deleted elsewhere comes back
