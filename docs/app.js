@@ -14,7 +14,8 @@
 
 	let D;
 	try { D = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
-	D = Object.assign({ entries: {}, categories: S.STARTERS.slice(), queue: [], lastSync: 0, subs: {}, charges: {}, subsAt: 0 }, D || {});
+	D = Object.assign({ entries: {}, categories: S.STARTERS.slice(), queue: [], lastSync: 0, subs: {}, charges: {}, added: {}, subsAt: 0 }, D || {});
+	D.added = D.added || {};
 	D.settings = Object.assign({ url: '', key: '' }, D.settings || {});
 	const SUBS = typeof SUB !== 'undefined';  // the Subscription Tracker's file loaded: renewals can be added
 	const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
@@ -35,7 +36,7 @@
 	function toSheet(op) {
 		if (op.type === 'save') return D.entries[op.id] && { action: 'save', table: S.SPENDING, headers: headers(S.COLUMNS), formats: formats(S.COLUMNS), rows: [S.row(D.entries[op.id])] };
 		if (op.type === 'delete') return { action: 'delete', table: S.SPENDING, id: 'Entry ID', ids: [op.id] };
-		if (op.type === 'charge') return SUBS && { action: 'save', table: SUB.CHARGES, headers: headers(SUB.CHARGE_COLUMNS), formats: formats(SUB.CHARGE_COLUMNS), rows: [[op.sub, D.charges[op.sub]]] };
+		if (op.type === 'charge') return SUBS && { action: 'save', table: SUB.CHARGES, headers: headers(SUB.CHARGE_COLUMNS), formats: formats(SUB.CHARGE_COLUMNS), rows: [[op.sub, D.charges[op.sub], JSON.stringify(D.added[op.sub] || {})]] };
 		if (op.type === 'categories') return { action: 'replace', table: S.CATEGORIES, headers: headers(S.CATEGORY_COLUMNS), formats: formats(S.CATEGORY_COLUMNS), rows: D.categories.map(c => [c.emoji, c.name]) };
 	}
 
@@ -70,7 +71,11 @@
 				D.subs = SUB.fromTable(answer.tables[SUB.TABLE]);
 				D.subsAt = Date.now();
 				const done = SUB.chargesFrom(answer.tables[SUB.CHARGES]);
-				for (const k in done) if (!(D.charges[k] >= done[k])) D.charges[k] = done[k];
+				for (const k in done.through) {
+					if (D.queue.some(op => op.id === 'charge:' + k)) continue;  // this device's newer note goes up next
+					if (!(D.charges[k] >= done.through[k])) D.charges[k] = done.through[k];
+					D.added[k] = Object.assign({}, D.added[k] || {}, done.added[k] || {});
+				}
 			}
 			D.lastSync = Date.now();
 			keep();
@@ -121,42 +126,67 @@
 
 	function subscriptions() {
 		const here = SUB.onDevice();  // the Subscription Tracker on this device, if it's newer than the last sync
-		if (here && here.subs && (!connected() || (here.queue || []).length || (here.lastSync || 0) > D.subsAt)) return Object.values(here.subs);
-		return Object.values(D.subs || {});
+		const list = here && here.subs && (!connected() || (here.queue || []).length || (here.lastSync || 0) > D.subsAt) ? here.subs : D.subs || {};
+		return Object.values(list).map(s => SUB.tidy(Object.assign({}, s)));
 	}
 	let adding = false;
 	async function addRenewals() {
 		if (adding || !SUBS) return;
 		adding = true;
 		const added = [];
+		let changed = 0;
+		const entryFor = async (s, d) => {
+			const p = SUB.payment(s, d), amount = await SUB.cadOn(s, d);
+			const conv = s.currency !== 'CAD' && p.cad === '' ? `${SUB.money(p.amount, s.currency)} at ${(amount / p.amount).toFixed(4)}` : s.currency !== 'CAD' ? SUB.money(p.amount, s.currency) : '';
+			return { amount, about: [p.note, conv].filter(Boolean).join(' · ') };
+		};
 		try {
 			for (const s of subscriptions()) {
 				if (!s.toSpending) continue;
+				const seen = D.added[s.id] || (D.added[s.id] = {});
+				let noted = false;
+				// Payments already added that have changed since (a discount, or not charged)
+				for (const d of Object.keys(seen)) {
+					const p = SUB.payment(s, d), now = SUB.sig(p);
+					if (now === seen[d]) continue;
+					const id = `sub-${s.id}-${d}`, e = D.entries[id], wasSkipped = String(seen[d]).startsWith('skip');
+					if (p.skip) {
+						if (e) { delete D.entries[id]; queue({ type: 'delete', id }); changed++; }
+					} else if (e || wasSkipped) {
+						let got;
+						try { got = await entryFor(s, d); } catch (err) { continue; }
+						D.entries[id] = Object.assign(e || { id, date: d, item: s.service, store: s.company || '', category: s.category || 'Other', location: '', lat: '', lng: '', logged: new Date().toISOString() }, got);
+						queue({ type: 'save', id });
+						changed++;
+					}
+					seen[d] = now;
+					noted = true;
+				}
+				// New renewals, up to today
 				const from = D.charges[s.id] && D.charges[s.id] > (s.spendFrom || '') ? D.charges[s.id] : s.spendFrom;
-				for (const d of SUB.renewals(s, from, today())) {
-					let amount, note = '';
-					try {
-						amount = await SUB.cadOn(s, d);
-						if (s.currency !== 'CAD' && (s.cad === '' || s.cad === undefined)) note = `${SUB.money(s.amount, s.currency)} at ${(amount / s.amount).toFixed(4)}`;
-					} catch (e) { break; }  // no exchange rate yet (offline): try again next time
-					const id = `sub-${s.id}-${d}`;
-					if (!D.entries[id]) {
-						D.entries[id] = { id, date: d, amount, item: s.service, store: s.company || '', category: s.category || 'Other', about: note, location: '', lat: '', lng: '', logged: new Date().toISOString() };
+				for (const p of SUB.renewals(s, from, today()).map(d => SUB.payment(s, d))) {
+					const id = `sub-${s.id}-${p.date}`;
+					if (!p.skip && !D.entries[id]) {
+						let got;
+						try { got = await entryFor(s, p.date); } catch (err) { break; }  // no exchange rate yet (offline): try again next time
+						D.entries[id] = Object.assign({ id, date: p.date, item: s.service, store: s.company || '', category: s.category || 'Other', location: '', lat: '', lng: '', logged: new Date().toISOString() }, got);
 						queue({ type: 'save', id });
 						added.push(s.service);
 					}
-					D.charges[s.id] = d;
-					queue({ type: 'charge', id: 'charge:' + s.id, sub: s.id });
+					seen[p.date] = SUB.sig(p);
+					D.charges[s.id] = p.date;
+					noted = true;
 				}
+				if (noted) queue({ type: 'charge', id: 'charge:' + s.id, sub: s.id });
 			}
 		} finally {
 			adding = false;
 		}
-		if (!added.length) return;
+		if (!added.length && !changed) return;
 		keep();
 		renderAll();
 		const names = [...new Set(added)];
-		say(`Added ${added.length === 1 ? 'a subscription renewal' : `${added.length} subscription renewals`}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ', and more' : ''}.`);
+		say(added.length ? `Added ${added.length === 1 ? 'a subscription renewal' : `${added.length} subscription renewals`}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ', and more' : ''}.` : `Updated ${changed === 1 ? 'a subscription payment' : `${changed} subscription payments`} from the Subscription Tracker.`);
 		sync();
 	}
 	const fromSub = e => e.id.startsWith('sub-');
@@ -416,7 +446,58 @@
 		}
 		$('history').replaceChildren(...(out.length ? out : [el('p', { className: 'muted', textContent: Object.keys(D.entries).length ? 'Nothing matches.' : 'Nothing recorded yet.' })]));
 		$('more').hidden = list.length <= shown;
+		const asCal = histMode() === 'calendar';
+		$('hist-list').hidden = asCal;
+		$('hist-cal').hidden = !asCal;
+		if (asCal) renderCal(list);
 	}
+	// History as a calendar: a month at a time, of what the search and category show
+	let calMonth = today().slice(0, 7), calPicked = '';
+	const histMode = () => document.querySelector('[name=hist]:checked').value;
+	const short = n => n >= 1000 ? `$${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `$${Math.round(n)}`;
+	function renderCal(list) {
+		const [y, m] = calMonth.split('-').map(Number), days = new Date(y, m, 0).getDate(), lead = new Date(y, m - 1, 1).getDay();
+		const byDay = {};
+		for (const e of list) if (e.date.startsWith(calMonth)) (byDay[e.date] = byDay[e.date] || []).push(e);
+		const totals = Object.fromEntries(Object.entries(byDay).map(([d, l]) => [d, S.total(l)]));
+		const top = Math.max(0, ...Object.values(totals)), monthTotal = S.total(Object.values(byDay).flat());
+		const cells = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => el('span', { className: 'dow', textContent: d }));
+		cells.push(el('span', { className: 'dow wk', textContent: 'Week' }));
+		let week = 0;
+		const endWeek = () => { cells.push(el('span', { className: 'wk', textContent: week ? S.fmt(week) : '' })); week = 0; };
+		for (let i = 0; i < lead; i++) cells.push(el('span', { className: 'day out' }));
+		for (let n = 1; n <= days; n++) {
+			const d = `${calMonth}-${String(n).padStart(2, '0')}`, l = byDay[d] || [], t = totals[d] || 0;
+			week += t;
+			// Where it went that day, biggest first
+			const cats = {};
+			for (const e of l) cats[e.category] = (cats[e.category] || 0) + e.amount;
+			const order = Object.keys(cats).sort((a, b) => cats[b] - cats[a]);
+			const heat = t ? Math.round(12 + 58 * Math.sqrt(t / top)) : 0;  // square root, so small days still show
+			const b = el('button', { type: 'button', className: 'day' + (d === today() ? ' today' : '') + (d === calPicked ? ' picked' : '') + (heat > 45 ? ' hot' : '') },
+				el('span', { className: 'n', textContent: n }),
+				el('span', { className: 'e' }, ...order.slice(0, 2).map(c => emojiOf(c)), ...(order.length > 2 ? [el('span', { className: 'wide', textContent: order.slice(2, 4).map(emojiOf).join('') })] : [])),
+				el('span', { className: 't' }, ...(t ? [el('span', { className: 'wide', textContent: S.fmt(t) }), el('span', { className: 'narrow', textContent: short(t) })] : [])));
+			b.style.setProperty('--heat', heat + '%');
+			b.title = t ? `${niceDate(d)}: ${S.fmt(t)}\n` + order.map(c => `${emojiOf(c)} ${c}: ${S.fmt(cats[c])}`).join('\n') : niceDate(d);
+			b.setAttribute('aria-label', t ? `${niceDate(d)}, ${S.fmt(t)}: ${order.join(', ')}` : `${niceDate(d)}, nothing`);
+			b.addEventListener('click', () => { calPicked = calPicked === d ? '' : d; renderHistory(); });
+			cells.push(b);
+			if ((lead + n) % 7 === 0) endWeek();
+		}
+		if ((lead + days) % 7) { for (let i = (lead + days) % 7; i < 7; i++) cells.push(el('span', { className: 'day out' })); endWeek(); }
+		$('cal').replaceChildren(...cells);
+		$('cal-title').textContent = monthName(calMonth);
+		$('cal-total').textContent = S.fmt(monthTotal);
+		const l = calPicked.startsWith(calMonth) ? byDay[calPicked] || [] : null;
+		$('cal-day').replaceChildren(...(l ? [el('div', { className: 'day-head' }, el('h2', { textContent: niceDate(calPicked) }), el('span', { className: 'amt', textContent: S.fmt(S.total(l)) })),
+			...(l.length ? l.map(e => entryRow(e)) : [el('p', { className: 'muted', textContent: 'Nothing this day.' })])] : []));
+	}
+	const shiftMonth = k => { const [y, m] = calMonth.split('-').map(Number); calMonth = new Date(y, m - 1 + k, 15).toLocaleDateString('en-CA').slice(0, 7); renderHistory(); };
+	$('cal-prev').addEventListener('click', () => shiftMonth(-1));
+	$('cal-next').addEventListener('click', () => shiftMonth(1));
+	document.querySelectorAll('[name=hist]').forEach(r => r.addEventListener('change', renderHistory));
+
 	$('q').addEventListener('input', () => { shown = 60; renderHistory(); });
 	$('q-cat').addEventListener('change', () => { shown = 60; renderHistory(); });
 	$('more').addEventListener('click', () => { shown += 60; renderHistory(); });

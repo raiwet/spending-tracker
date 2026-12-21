@@ -83,9 +83,26 @@
 					<div><label for="q">Search</label><input id="q" type="text" enterkeyhint="search" autocomplete="off" placeholder="Item, store, words…"></div>
 					<div><label for="q-cat">Category</label><select id="q-cat"></select></div>
 				</div>
+				<div class="choices hist-mode" role="radiogroup" aria-label="Show as">
+					<label><input type="radio" name="hist" value="list" checked><span>List</span></label>
+					<label><input type="radio" name="hist" value="calendar"><span>Calendar</span></label>
+				</div>
 				<p class="muted found" id="found" role="status"></p>
-				<div id="history"></div>
-				<div class="row"><button type="button" id="more" hidden>Show more</button></div>
+				<div id="hist-list">
+					<div id="history"></div>
+					<div class="row"><button type="button" id="more" hidden>Show more</button></div>
+				</div>
+				<div id="hist-cal" hidden>
+					<div class="month-nav">
+						<button type="button" class="icon-btn" id="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+						<h2 id="cal-title"></h2>
+						<button type="button" class="icon-btn" id="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+						<span class="amt" id="cal-total"></span>
+					</div>
+					<div class="cal" id="cal"></div>
+					<p class="muted cal-key">Darker days cost more. The emojis are where it went, biggest first.</p>
+					<div id="cal-day"></div>
+				</div>
 			</section>
 
 			<!-- ── Totals ──────────────────────────── -->
@@ -197,6 +214,7 @@
 					<section class="part">
 					<h3>History and Totals</h3>
 					<p><b>History</b> lists everything, newest first, a month at a time with each month's total. Search finds words in the item, store, category, description or location, and you can narrow it to one category. The total of what's found shows above the list.</p>
+					<p>Switch History to <b>Calendar</b> to see a month at a glance: each day's total, shaded darker the more you spent, with the categories it went on, biggest first. On a computer, each week's total is on the right. Tap a day to see its purchases. Search and the category filter work here too.</p>
 					<p><b>Totals</b> shows today, this month and this year at a glance. Pick a month to see each day and what it went on, or a year to see each month.</p>
 					</section>
 					<section class="part">
