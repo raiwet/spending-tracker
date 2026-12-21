@@ -175,8 +175,8 @@ dialog { max-height: min(calc(100% - 1.5rem), calc(var(--vh, 100dvh) - 1.5rem));
 .spend .place a { color: inherit; }
 
 /* Category: tapping it shows every category, A to Z, or back to the recent ones */
-.tool button.cat-toggle { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; }
-.tool button.cat-toggle:hover { background: none; text-decoration: underline; }
+.tool button.cat-toggle.cat-toggle { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; }
+.tool button.cat-toggle.cat-toggle:hover { background: none; text-decoration: underline; }
 .cat-toggle .cat-mode { color: var(--text-muted); font-weight: 400; }
 .cat-toggle svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
 .cat-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
