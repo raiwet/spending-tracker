@@ -267,7 +267,6 @@
 		};
 		$('items').replaceChildren(...count('item').map(v => el('option', { value: v })));
 		$('stores').replaceChildren(...count('store').map(v => el('option', { value: v })));
-		$('places').replaceChildren(...S.places(D.entries).slice(0, 20).map(p => el('option', { value: p })));
 	}
 
 	// Location: type one, pick one you've used, or tap the pin to fill in where you are

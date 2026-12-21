@@ -57,7 +57,7 @@
 				<div>
 					<label for="location">Location <span class="muted">(optional)</span></label>
 					<div class="place-row">
-						<input id="location" type="text" list="places" maxlength="120" autocomplete="off" placeholder="Type a place, or tap the pin">
+						<input id="location" type="text" maxlength="120" autocomplete="off" placeholder="Type a place, or tap the pin">
 						<button type="button" id="locate" aria-label="Fill in where I am"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
 					</div>
 					<p class="under muted" id="locate-status" role="status"></p>
@@ -73,7 +73,6 @@
 				</div>
 				<datalist id="items"></datalist>
 				<datalist id="stores"></datalist>
-				<datalist id="places"></datalist>
 
 				<div class="side" id="day"></div>
 			</section>
@@ -224,7 +223,7 @@
 					</section>
 					<section class="part">
 					<h3>Location</h3>
-					<p>Optional. Type a place, pick one you've used before, or tap the pin to fill in where you are. The pin asks your browser for your location, then looks up the town's name on OpenStreetMap; that only happens when you tap it. Purchases with a pinned location get a map link.</p>
+					<p>Optional. Type a place, or tap the pin to fill in where you are. The pin asks your browser for your location, then looks up the town's name on OpenStreetMap; that only happens when you tap it. Purchases with a pinned location get a map link.</p>
 					</section>
 					<section class="part">
 					<h3>History and Statistics</h3>
