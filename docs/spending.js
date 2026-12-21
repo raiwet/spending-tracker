@@ -7,7 +7,7 @@ const S = (function () {
 	// The Sheet's columns, with their number formats ('@' is plain text)
 	const COLUMNS = [
 		['Entry ID', '@'], ['Date', 'yyyy-mm-dd'], ['Amount', '0.00'], ['Item', '@'], ['Store', '@'],
-		['Category', '@'], ['Description', '@'], ['Logged', '@'],
+		['Category', '@'], ['Description', '@'], ['Location', '@'], ['Latitude', 'General'], ['Longitude', 'General'], ['Logged', '@'],
 	];
 	const CATEGORY_COLUMNS = [['Emoji', '@'], ['Name', '@']];
 
@@ -36,7 +36,9 @@ const S = (function () {
 		return parts.length === 1 && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s);
 	}
 
-	const row = e => [e.id, e.date, e.amount, e.item, e.store, e.category, e.about, e.logged];
+	const row = e => [e.id, e.date, e.amount, e.item, e.store, e.category, e.about, e.location || '', e.lat === undefined ? '' : e.lat, e.lng === undefined ? '' : e.lng, e.logged];
+	// A latitude or longitude, or blank if it isn't one
+	const coord = (v, max) => { const n = num(v); return n === '' || Math.abs(n) > max ? '' : n; };
 
 	function fromTable(table) {
 		const entries = {};
@@ -50,7 +52,8 @@ const S = (function () {
 			entries[id] = {
 				id, date: String(get(r, 'Date')).slice(0, 10), amount: cents(amount),
 				item: String(get(r, 'Item')).trim(), store: String(get(r, 'Store')).trim(),
-				category: String(get(r, 'Category')).trim(), about: String(get(r, 'Description')).trim(), logged: String(get(r, 'Logged')),
+				category: String(get(r, 'Category')).trim(), about: String(get(r, 'Description')).trim(),
+				location: String(get(r, 'Location')).trim(), lat: coord(get(r, 'Latitude'), 90), lng: coord(get(r, 'Longitude'), 180), logged: String(get(r, 'Logged')),
 			};
 		}
 		return entries;
@@ -72,6 +75,14 @@ const S = (function () {
 
 	// Newest first; within a day, the latest logged first
 	const sorted = entries => Object.values(entries).sort((a, b) => b.date.localeCompare(a.date) || String(b.logged).localeCompare(String(a.logged)));
+	// Places you've used, most recent first
+	function places(entries) {
+		const seen = [];
+		for (const e of sorted(entries)) if (e.location && !seen.includes(e.location)) seen.push(e.location);
+		return seen;
+	}
+	// A to Z, ignoring capitals
+	const alpha = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
 	const total = list => cents(list.reduce((t, e) => t + e.amount, 0));
 
 	// Totals for a stretch of time: by category, by day or month, and the biggest day
@@ -88,18 +99,18 @@ const S = (function () {
 		return { list, total: total(list), byCat, byDay, byMonth, biggest: days[0] || null };
 	}
 
-	// Searching: every word has to be in the item, store, category or description
+	// Searching: every word has to be in the item, store, category, description or location
 	function search(entries, words, category) {
 		const terms = String(words || '').toLowerCase().split(/\s+/).filter(Boolean);
 		return sorted(entries).filter(e => {
 			if (category && e.category !== category) return false;
-			const hay = [e.item, e.store, e.category, e.about, e.date, String(e.amount)].join(' ').toLowerCase();
+			const hay = [e.item, e.store, e.category, e.about, e.location || '', e.date, String(e.amount)].join(' ').toLowerCase();
 			return terms.every(t => hay.includes(t));
 		});
 	}
 
 	// ── Importing a CSV ──────────────────────────
-	// Columns can be in any order: Date, Amount, Item, Store, Category, Description.
+	// Columns can be in any order: Date, Amount, Item, Store, Category, Description, Location.
 	// Dates as 2026-12-21, or as your bank writes them (12/21/2026).
 	function readCSV(text) {
 		const rows = [];
@@ -135,7 +146,7 @@ const S = (function () {
 		if (rows.length < 2) return { entries: [], skipped: 0, problem: 'There\u2019s nothing in that file.' };
 		const head = rows[0].map(h => h.trim().toLowerCase());
 		const col = (...names) => head.findIndex(h => names.includes(h));
-		const c = { date: col('date'), amount: col('amount', 'cost', 'price', 'spent'), item: col('item', 'what'), store: col('store', 'where', 'merchant', 'shop'), category: col('category'), about: col('description', 'notes', 'note') };
+		const c = { date: col('date'), amount: col('amount', 'cost', 'price', 'spent'), item: col('item', 'what'), store: col('store', 'where', 'merchant', 'shop'), category: col('category'), about: col('description', 'notes', 'note'), location: col('location', 'place', 'city') };
 		if (c.date < 0 || c.amount < 0) return { entries: [], skipped: 0, problem: 'The first row needs at least a Date and an Amount column.' };
 		const entries = [];
 		let skipped = 0;
@@ -143,10 +154,10 @@ const S = (function () {
 			const date = toDate(r[c.date] || ''), amount = num(r[c.amount]);
 			if (!date || amount === '') { skipped++; continue; }
 			const get = k => c[k] < 0 ? '' : String(r[c[k]] || '').trim();
-			entries.push({ date, amount: cents(Math.abs(amount)), item: get('item'), store: get('store'), category: get('category'), about: get('about') });
+			entries.push({ date, amount: cents(Math.abs(amount)), item: get('item'), store: get('store'), category: get('category'), about: get('about'), location: get('location') });
 		}
 		return { entries, skipped };
 	}
 
-	return { SPENDING, CATEGORIES, COLUMNS, CATEGORY_COLUMNS, STARTERS, num, cents, fmt, oneEmoji, row, fromTable, categoriesFrom, sorted, total, summary, search, fromCSV };
+	return { SPENDING, CATEGORIES, COLUMNS, CATEGORY_COLUMNS, STARTERS, num, cents, fmt, oneEmoji, row, fromTable, categoriesFrom, sorted, places, alpha, total, summary, search, fromCSV };
 })();

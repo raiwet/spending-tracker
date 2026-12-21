@@ -126,23 +126,50 @@
 
 	// ── Log ──────────────────────────────────────
 
-	let editing = null, cat = '';
+	let editing = null, cat = '', allCats = false, lat = '', lng = '';
+	const RECENT = 10;
 
+	// Your 10 most recently used categories, newest first (topped up A to Z if you've used fewer),
+	// or all of them A to Z
+	function recentCats() {
+		const last = {};
+		for (const e of Object.values(D.entries)) {
+			const k = e.date + '|' + e.logged;
+			if (e.category && !(last[e.category] >= k)) last[e.category] = k;
+		}
+		const all = D.categories.map(c => c.name);
+		const used = all.filter(n => last[n]).sort((a, b) => last[b].localeCompare(last[a]));
+		return used.concat(all.filter(n => !last[n]).sort(S.alpha)).slice(0, RECENT);
+	}
 	function renderCats() {
 		const box = $('cats');
-		const names = D.categories.map(c => c.name);
-		if (cat && !names.includes(cat)) names.push(cat);  // editing something in a removed category
+		const many = D.categories.length > RECENT;
+		const names = many && !allCats ? recentCats() : D.categories.map(c => c.name).sort(S.alpha);
+		if (cat && !names.includes(cat)) names.push(cat);  // one that's picked stays in view, even if it's been removed
+		$('cat-toggle').classList.toggle('plain', !many);
+		$('cat-toggle').setAttribute('aria-expanded', String(many && allCats));
+		$('cat-mode').textContent = allCats ? '\u2002All, A to Z' : '\u2002Recent';
 		box.replaceChildren(...names.map(name => {
 			const input = el('input', { type: 'radio', name: 'cat', value: name, checked: name === cat });
 			input.addEventListener('change', () => { cat = name; });
 			return el('label', {}, input, el('span', { textContent: `${emojiOf(name)}\u2002${name}` }));
-		}), (() => {
+		}), ...(many ? [(() => {
+			const b = el('button', { type: 'button', className: 'all-cats', textContent: allCats ? 'Fewer' : `All ${D.categories.length}` });
+			b.setAttribute('aria-expanded', String(allCats));
+			b.addEventListener('click', toggleCats);
+			return b;
+		})()] : []), (() => {
 			const b = el('button', { type: 'button', className: 'new-cat', textContent: '+ New' });
 			b.setAttribute('aria-label', 'New category');
 			b.addEventListener('click', () => openCat(true));
 			return b;
 		})());
 	}
+	function toggleCats() {
+		allCats = !allCats;
+		renderCats();
+	}
+	$('cat-toggle').addEventListener('click', toggleCats);
 	function setCat(name) {
 		cat = name || '';
 		document.querySelectorAll('[name=cat]').forEach(r => { r.checked = r.value === cat; });
@@ -157,6 +184,53 @@
 		};
 		$('items').replaceChildren(...count('item').map(v => el('option', { value: v })));
 		$('stores').replaceChildren(...count('store').map(v => el('option', { value: v })));
+		$('places').replaceChildren(...S.places(D.entries).slice(0, 20).map(p => el('option', { value: p })));
+	}
+
+	// Location: type one, pick one you've used, or tap the pin to fill in where you are
+	let typedFrom = '';
+	$('location').addEventListener('focus', () => { typedFrom = $('location').value; });
+	$('location').addEventListener('input', () => {
+		if ($('location').value.trim() !== typedFrom.trim()) { lat = lng = ''; }  // a different place than the pin found
+		$('locate-status').textContent = '';
+	});
+	$('locate').addEventListener('click', () => {
+		if (!navigator.geolocation) { $('locate-status').textContent = 'This browser can\u2019t find your location. Type a place instead.'; return; }
+		$('locate').disabled = true;
+		$('locate-status').textContent = 'Finding where you are…';
+		navigator.geolocation.getCurrentPosition(async pos => {
+			const la = Math.round(pos.coords.latitude * 1e4) / 1e4, lo = Math.round(pos.coords.longitude * 1e4) / 1e4;
+			let name = '';
+			try { name = await placeName(la, lo); } catch (e) {}
+			$('locate').disabled = false;
+			$('location').value = name || `${la}, ${lo}`;
+			typedFrom = $('location').value;
+			lat = la; lng = lo;
+			$('locate-status').textContent = name ? 'Filled in from where you are. You can change the wording.' : 'Couldn\u2019t look up the place name, so the coordinates are filled in. You can type a name over them.';
+		}, err => {
+			$('locate').disabled = false;
+			$('locate-status').textContent = err.code === 1 ? 'Location is off for this site. Allow it in your browser or phone settings, or type a place.' : 'Couldn\u2019t find where you are just now. Type a place instead.';
+		}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+	});
+	// A town or city name from OpenStreetMap; only asked when you tap the pin
+	async function placeName(la, lo) {
+		const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&lat=${la}&lon=${lo}`, { referrerPolicy: 'origin', headers: { 'Accept-Language': navigator.language || 'en' } });
+		if (!r.ok) return '';
+		const a = (await r.json()).address || {};
+		const town = a.city || a.town || a.village || a.hamlet || a.municipality || a.county || '';
+		const region = a.state || a.province || a.region || '';
+		return [town, region && region !== town ? region : (town ? '' : a.country)].filter(Boolean).join(', ') || a.country || '';
+	}
+	// A place shown with a purchase, with a map link when it came from the pin
+	const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+	function placeLine(e) {
+		if (!e.location) return [];
+		const p = el('span', { className: 'place muted', textContent: '\u{1F4CD} ' });
+		if (e.lat !== '' && e.lat !== undefined && e.lng !== '' && e.lng !== undefined) {
+			const href = apple ? `https://maps.apple.com/?ll=${e.lat},${e.lng}&q=${encodeURIComponent(e.location)}` : `https://www.google.com/maps/search/?api=1&query=${e.lat},${e.lng}`;
+			p.append(el('a', { href, target: '_blank', rel: 'noopener', textContent: e.location }));
+		} else p.append(e.location);
+		return [p];
 	}
 	// Something you've bought before: its last category and store fill in, if you haven't picked them
 	$('item').addEventListener('change', () => {
@@ -170,7 +244,10 @@
 
 	function clearForm() {
 		editing = null;
-		for (const id of ['amount', 'item', 'store', 'about']) $(id).value = '';
+		for (const id of ['amount', 'item', 'store', 'about', 'location']) $(id).value = '';
+		lat = lng = '';
+		$('locate-status').textContent = '';
+		allCats = false;
 		setCat('');
 		$('editing').hidden = true;
 		$('delete').hidden = true;
@@ -189,6 +266,9 @@
 		$('item').value = e.item;
 		$('store').value = e.store;
 		$('about').value = e.about;
+		$('location').value = e.location || '';
+		lat = e.lat ?? ''; lng = e.lng ?? '';
+		$('locate-status').textContent = '';
 		$('editing-name').textContent = `${e.item || e.category}, ${niceDate(e.date)}`;
 		$('editing').hidden = false;
 		$('delete').hidden = false;
@@ -199,7 +279,7 @@
 		scrollTo({ top: 0, behavior: 'smooth' });
 	}
 
-	const same = (a, b) => ['date', 'amount', 'item', 'store', 'category', 'about'].every(k => String(a[k]) === String(b[k]));
+	const same = (a, b) => ['date', 'amount', 'item', 'store', 'category', 'about', 'location', 'lat', 'lng'].every(k => String(a[k] ?? '') === String(b[k] ?? ''));
 	$('save').addEventListener('click', () => {
 		const amount = S.num($('amount').value), item = $('item').value.trim().replace(/\s+/g, ' ');
 		if (amount === '' || amount <= 0) { $('amount').focus(); return say('Fill in the amount first.'); }
@@ -209,6 +289,7 @@
 		const entry = {
 			id: editing || uuid(), date: $('date').value || today(), amount: S.cents(amount), item,
 			store: $('store').value.trim().replace(/\s+/g, ' '), category: cat, about: $('about').value.trim(),
+			...(() => { const place = $('location').value.trim().replace(/\s+/g, ' '); return { location: place, lat: place ? lat : '', lng: place ? lng : '' }; })(),
 			logged: old ? old.logged : new Date().toISOString(),
 		};
 		if (old && same(old, entry)) { clearForm(); renderDay(); return; }  // nothing changed: just close it
@@ -247,7 +328,7 @@
 		return el('div', { className: 'spend' + (e.id === editing ? ' is-editing' : '') },
 			el('span', { className: 'emo', textContent: emojiOf(e.category), title: e.category }),
 			el('div', {}, el('b', { textContent: e.item || e.category }), el('span', { className: 'muted', textContent: where }),
-				...(e.about ? [el('span', { className: 'about', textContent: e.about })] : [])),
+				...placeLine(e), ...(e.about ? [el('span', { className: 'about', textContent: e.about })] : [])),
 			el('span', { className: 'amt', textContent: S.fmt(e.amount) }),
 			pencil);
 	}
@@ -266,7 +347,7 @@
 
 	let shown = 60;
 	function renderHistory() {
-		const names = [...new Set(D.categories.map(c => c.name).concat(Object.values(D.entries).map(e => e.category).filter(Boolean)))];
+		const names = [...new Set(D.categories.map(c => c.name).concat(Object.values(D.entries).map(e => e.category).filter(Boolean)))].sort(S.alpha);
 		const was = $('q-cat').value;
 		$('q-cat').replaceChildren(el('option', { value: '', textContent: 'All categories' }), ...names.map(n => el('option', { value: n, textContent: catLabel(n) })));
 		$('q-cat').value = names.includes(was) ? was : '';
@@ -478,7 +559,7 @@
 	function renderCatList() {
 		const count = {};
 		for (const e of Object.values(D.entries)) count[e.category] = (count[e.category] || 0) + 1;
-		$('cat-list').replaceChildren(...D.categories.map(c => {
+		$('cat-list').replaceChildren(...D.categories.slice().sort((a, b) => S.alpha(a.name, b.name)).map(c => {
 			const pencil = el('button', { type: 'button', className: 'icon-btn', innerHTML: PENCIL });
 			pencil.setAttribute('aria-label', `Edit ${c.name}`);
 			pencil.addEventListener('click', () => openCat(false, c));
@@ -589,7 +670,7 @@
 			const category = p.category || 'Other';
 			if (!D.categories.some(c => c.name.toLowerCase() === category.toLowerCase())) { D.categories.push({ emoji: '🏷️', name: category }); queue({ type: 'categories' }); }
 			const name = D.categories.find(c => c.name.toLowerCase() === category.toLowerCase()).name;
-			const e = { id: uuid(), date: p.date, amount: p.amount, item: p.item || name, store: p.store, category: name, about: p.about, logged: now };
+			const e = { id: uuid(), date: p.date, amount: p.amount, item: p.item || name, store: p.store, category: name, about: p.about, location: p.location, lat: '', lng: '', logged: now };
 			D.entries[e.id] = e;
 			queue({ type: 'save', id: e.id });
 		}

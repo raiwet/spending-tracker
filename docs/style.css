@@ -164,3 +164,25 @@ dialog { max-height: min(calc(100% - 1.5rem), calc(var(--vh, 100dvh) - 1.5rem));
 .cat-fields { display: grid; grid-template-columns: 6rem 1fr; gap: 1rem; }
 .tool #cat-emoji { text-align: center; font-size: 1.3rem; }
 .dialog-body pre { overflow-x: auto; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--pill-bg); font-size: 0.85rem; }
+
+/* Location: a box with a pin beside it, as in the Journal */
+.place-row { display: flex; gap: 0.5rem; }
+.place-row input { flex: 1; min-width: 0; }
+.tool .place-row button { flex: none; width: 48px; min-height: 48px; padding: 0; border-radius: 24px; }
+.place-row svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+#locate-status:empty { display: none; }
+.spend .place { display: block; margin-top: 0.1rem; font-size: 0.9rem; }
+.spend .place a { color: inherit; }
+
+/* Category: tapping it shows every category, A to Z, or back to the recent ones */
+.tool button.cat-toggle { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; }
+.tool button.cat-toggle:hover { background: none; text-decoration: underline; }
+.cat-toggle .cat-mode { color: var(--text-muted); font-weight: 400; }
+.cat-toggle svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+.cat-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.cat-toggle.plain { pointer-events: none; }
+.cat-toggle.plain svg, .cat-toggle.plain .cat-mode { display: none; }
+.tool .cats .all-cats { min-height: 40px; padding: 0 1rem; font-weight: 500; }
+
+/* History on a phone: Category on its own row, so neither box is squeezed */
+@media (max-width: 600px) { .search { grid-template-columns: 1fr; gap: 0; } }

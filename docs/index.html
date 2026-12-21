@@ -11,7 +11,7 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
-		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://nominatim.openstreetmap.org; form-action 'none'; base-uri 'none'">
 		<meta name="robots" content="noindex">
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 		<title>Spending Tracker</title>
@@ -53,8 +53,16 @@
 				</div>
 				<div><label for="item">Item</label><input id="item" type="text" list="items" autocomplete="off" maxlength="80" placeholder="Coffee, Groceries, Bus pass"></div>
 				<div><label for="store">Store <span class="muted">(optional)</span></label><input id="store" type="text" list="stores" autocomplete="off" maxlength="60"></div>
+				<div>
+					<label for="location">Location <span class="muted">(optional)</span></label>
+					<div class="place-row">
+						<input id="location" type="text" list="places" maxlength="120" autocomplete="off" placeholder="Type a place, or tap the pin">
+						<button type="button" id="locate" aria-label="Fill in where I am"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
+					</div>
+					<p class="under muted" id="locate-status" role="status"></p>
+				</div>
 				<fieldset>
-					<legend>Category</legend>
+					<legend><button type="button" class="cat-toggle" id="cat-toggle" aria-expanded="false" aria-controls="cats">Category<span class="cat-mode" id="cat-mode"></span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></legend>
 					<div class="choices cats" id="cats" role="radiogroup" aria-label="Category"></div>
 				</fieldset>
 				<div><label for="about">Description <span class="muted">(optional)</span></label><textarea id="about" rows="2" maxlength="400"></textarea></div>
@@ -64,6 +72,7 @@
 				</div>
 				<datalist id="items"></datalist>
 				<datalist id="stores"></datalist>
+				<datalist id="places"></datalist>
 
 				<div class="side" id="day"></div>
 			</section>
@@ -178,17 +187,22 @@
 					</ol>
 					</section>
 					<section class="part">
+					<h3>Location</h3>
+					<p>Optional. Type a place, pick one you've used before, or tap the pin to fill in where you are. The pin asks your browser for your location, then looks up the town's name on OpenStreetMap; that only happens when you tap it. Purchases with a pinned location get a map link.</p>
+					</section>
+					<section class="part">
 					<h3>History and Totals</h3>
-					<p><b>History</b> lists everything, newest first, a month at a time with each month's total. Search finds words in the item, store, category or description, and you can narrow it to one category. The total of what's found shows above the list.</p>
+					<p><b>History</b> lists everything, newest first, a month at a time with each month's total. Search finds words in the item, store, category, description or location, and you can narrow it to one category. The total of what's found shows above the list.</p>
 					<p><b>Totals</b> shows today, this month and this year at a glance. Pick a month to see each day and what it went on, or a year to see each month.</p>
 					</section>
 					<section class="part">
 					<h3>Categories</h3>
+					<p>The Log shows your 10 most recently used categories. Tap <b>Category</b>, or <b>All</b> at the end of the list, to see them all, A to Z.</p>
 					<p>Each category has an emoji. Add, rename or remove them in <b>Settings → Categories</b>. Renaming moves everything in that category to the new name. Removing one keeps what you've recorded under it.</p>
 					</section>
 					<section class="part">
 					<h3 id="guide-import">Importing a CSV</h3>
-					<p>The first row names the columns, in any order. It needs <b>Date</b> and <b>Amount</b>, and can also have <b>Item</b>, <b>Store</b>, <b>Category</b> and <b>Description</b>.</p>
+					<p>The first row names the columns, in any order. It needs <b>Date</b> and <b>Amount</b>, and can also have <b>Item</b>, <b>Store</b>, <b>Category</b>, <b>Description</b> and <b>Location</b>.</p>
 					<pre>Date,Amount,Item,Store,Category
 2026-12-21,4.75,Latte,Starbucks,Coffee
 2026-12-21,63.20,Groceries,Sobeys,Groceries</pre>
