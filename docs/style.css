@@ -115,7 +115,6 @@ dialog { max-height: min(calc(100% - 1.5rem), calc(var(--vh, 100dvh) - 1.5rem));
 .money { display: flex; align-items: center; border: 2px solid var(--brand); border-radius: var(--box-radius); background: var(--box-bg); }
 .money span { padding-left: 1rem; font-weight: 600; color: var(--text-muted); }
 .tool .money input { flex: 1; min-width: 0; min-height: 44px; height: 44px; padding-left: 0.4rem; border: 0; background: none; }  /* 44 + the 2px border each side = 48, like the other boxes */
-.money:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .emo { font-size: 1.15em; line-height: 1; }
 .tool .cats .new-cat { min-height: 40px; padding: 0 1rem; border: 2px dashed var(--brand); background: none; font-weight: 500; }
 
@@ -165,6 +164,3 @@ dialog { max-height: min(calc(100% - 1.5rem), calc(var(--vh, 100dvh) - 1.5rem));
 .cat-fields { display: grid; grid-template-columns: 6rem 1fr; gap: 1rem; }
 .tool #cat-emoji { text-align: center; font-size: 1.3rem; }
 .dialog-body pre { overflow-x: auto; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--pill-bg); font-size: 0.85rem; }
-
-/* Example text in a box, in italics */
-.tool .eg::placeholder { font-style: italic; }
