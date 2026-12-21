@@ -183,9 +183,9 @@
 	// ── Log ──────────────────────────────────────
 
 	let editing = null, cat = '', allCats = false, lat = '', lng = '';
-	const RECENT = 10;
+	const MANY = 12, RECENT = 8;  // with 12 or more categories, show the 8 most recent until expanded
 
-	// Your 10 most recently used categories, newest first (topped up A to Z if you've used fewer),
+	// Your 8 most recently used categories, newest first (topped up A to Z if you've used fewer),
 	// or all of them A to Z
 	function recentCats() {
 		const last = {};
@@ -199,33 +199,27 @@
 	}
 	function renderCats() {
 		const box = $('cats');
-		const many = D.categories.length > RECENT;
+		const many = D.categories.length >= MANY;
 		const names = many && !allCats ? recentCats() : D.categories.map(c => c.name).sort(S.alpha);
 		if (cat && !names.includes(cat)) names.push(cat);  // one that's picked stays in view, even if it's been removed
-		$('cat-toggle').classList.toggle('plain', !many);
-		$('cat-toggle').setAttribute('aria-expanded', String(many && allCats));
-		$('cat-mode').textContent = allCats ? '\u2002All, A to Z' : '\u2002Recent';
-		box.replaceChildren(...names.map(name => {
+		const newBtn = el('button', { type: 'button', className: 'new-cat', textContent: '+ New' });
+		newBtn.setAttribute('aria-label', 'New category');
+		newBtn.addEventListener('click', () => openCat(true));
+		box.replaceChildren(newBtn, ...names.map(name => {
 			const input = el('input', { type: 'radio', name: 'cat', value: name, checked: name === cat });
 			input.addEventListener('change', () => { cat = name; });
 			return el('label', {}, input, el('span', { textContent: `${emojiOf(name)}\u2002${name}` }));
 		}), ...(many ? [(() => {
-			const b = el('button', { type: 'button', className: 'all-cats', textContent: allCats ? 'Fewer' : `All ${D.categories.length}` });
+			const b = el('button', { type: 'button', className: 'all-cats', innerHTML: `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="${allCats ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg>${allCats ? 'Collapse' : 'Expand'}` });
 			b.setAttribute('aria-expanded', String(allCats));
 			b.addEventListener('click', toggleCats);
 			return b;
-		})()] : []), (() => {
-			const b = el('button', { type: 'button', className: 'new-cat', textContent: '+ New' });
-			b.setAttribute('aria-label', 'New category');
-			b.addEventListener('click', () => openCat(true));
-			return b;
-		})());
+		})()] : []));
 	}
 	function toggleCats() {
 		allCats = !allCats;
 		renderCats();
 	}
-	$('cat-toggle').addEventListener('click', toggleCats);
 	function setCat(name) {
 		cat = name || '';
 		document.querySelectorAll('[name=cat]').forEach(r => { r.checked = r.value === cat; });
