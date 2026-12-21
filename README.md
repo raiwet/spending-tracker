@@ -2,7 +2,7 @@
 
 Records what you spend each day (item, store, category, description), with daily, monthly and yearly totals, a search, and categories with emoji icons that you can add, rename and remove. Saves on the device first, then to its own Google Sheet.
 
-Live at **[raiwet.ca/budget-buddy](https://raiwet.ca/budget-buddy/)**, served by GitHub Pages from `docs/`.
+Live at **[raiwet.ca/spending-tracker](https://raiwet.ca/spending-tracker/)**, served by GitHub Pages from `docs/`.
 
 ## Files
 
