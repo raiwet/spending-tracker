@@ -16,6 +16,7 @@
 	try { D = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
 	D = Object.assign({ entries: {}, categories: S.STARTERS.slice(), queue: [], lastSync: 0, subs: {}, charges: {}, subsAt: 0 }, D || {});
 	D.settings = Object.assign({ url: '', key: '' }, D.settings || {});
+	const SUBS = typeof SUB !== 'undefined';  // the Subscription Tracker's file loaded: renewals can be added
 	const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
 
 	function queue(op) {
@@ -34,7 +35,7 @@
 	function toSheet(op) {
 		if (op.type === 'save') return D.entries[op.id] && { action: 'save', table: S.SPENDING, headers: headers(S.COLUMNS), formats: formats(S.COLUMNS), rows: [S.row(D.entries[op.id])] };
 		if (op.type === 'delete') return { action: 'delete', table: S.SPENDING, id: 'Entry ID', ids: [op.id] };
-		if (op.type === 'charge') return { action: 'save', table: SUB.CHARGES, headers: headers(SUB.CHARGE_COLUMNS), formats: formats(SUB.CHARGE_COLUMNS), rows: [[op.sub, D.charges[op.sub]]] };
+		if (op.type === 'charge') return SUBS && { action: 'save', table: SUB.CHARGES, headers: headers(SUB.CHARGE_COLUMNS), formats: formats(SUB.CHARGE_COLUMNS), rows: [[op.sub, D.charges[op.sub]]] };
 		if (op.type === 'categories') return { action: 'replace', table: S.CATEGORIES, headers: headers(S.CATEGORY_COLUMNS), formats: formats(S.CATEGORY_COLUMNS), rows: D.categories.map(c => [c.emoji, c.name]) };
 	}
 
@@ -50,7 +51,7 @@
 		try {
 			const answer = await reach(D.settings.url, {
 				method: 'POST',  // sent as plain text, which Google's servers accept from any site
-				body: JSON.stringify({ key: D.settings.key, ops: sent.map(toSheet).filter(Boolean), pull: [S.SPENDING, S.CATEGORIES, SUB.TABLE, SUB.CHARGES] }),
+				body: JSON.stringify({ key: D.settings.key, ops: sent.map(toSheet).filter(Boolean), pull: [S.SPENDING, S.CATEGORIES].concat(SUBS ? [SUB.TABLE, SUB.CHARGES] : []) }),
 			}).then(r => r.json());
 			if (!answer.ok) throw new Error(answer.error === 'key' ? 'key' : 'sheet: ' + answer.error);
 			D.queue = D.queue.filter(op => !sent.includes(op));
@@ -65,10 +66,12 @@
 			if (list.length && !D.queue.some(op => op.type === 'categories')) D.categories = list;
 			else if (!list.length) { queue({ type: 'categories' }); again = true; }
 			// Subscriptions, and how far their renewals have been added (the later date wins)
-			D.subs = SUB.fromTable(answer.tables[SUB.TABLE]);
-			D.subsAt = Date.now();
-			const done = SUB.chargesFrom(answer.tables[SUB.CHARGES]);
-			for (const k in done) if (!(D.charges[k] >= done[k])) D.charges[k] = done[k];
+			if (SUBS) {
+				D.subs = SUB.fromTable(answer.tables[SUB.TABLE]);
+				D.subsAt = Date.now();
+				const done = SUB.chargesFrom(answer.tables[SUB.CHARGES]);
+				for (const k in done) if (!(D.charges[k] >= done[k])) D.charges[k] = done[k];
+			}
 			D.lastSync = Date.now();
 			keep();
 			renderAll();
@@ -123,7 +126,7 @@
 	}
 	let adding = false;
 	async function addRenewals() {
-		if (adding) return;
+		if (adding || !SUBS) return;
 		adding = true;
 		const added = [];
 		try {
