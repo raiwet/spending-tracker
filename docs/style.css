@@ -165,3 +165,6 @@ dialog { max-height: min(calc(100% - 1.5rem), calc(var(--vh, 100dvh) - 1.5rem));
 .cat-fields { display: grid; grid-template-columns: 6rem 1fr; gap: 1rem; }
 .tool #cat-emoji { text-align: center; font-size: 1.3rem; }
 .dialog-body pre { overflow-x: auto; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--pill-bg); font-size: 0.85rem; }
+
+/* Example text in a box, in italics */
+.tool .eg::placeholder { font-style: italic; }
