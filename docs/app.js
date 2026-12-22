@@ -792,14 +792,14 @@
 	$('copy-script').addEventListener('click', async () => {
 		const button = $('copy-script');
 		try {
-			const text = fetch('/assets/tools/2026-12/sheet-script.gs').then(r => { if (!r.ok) throw new Error(); return r.text(); });
+			const text = fetch('/assets/js/project/sheet-script.gs').then(r => { if (!r.ok) throw new Error(); return r.text(); });
 			// Safari needs the copy to start right at the tap, so it's given the download to wait for
 			if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(t => new Blob([t], { type: 'text/plain' })) })]);
 			else await navigator.clipboard.writeText(await text);
 			button.textContent = 'Copied';
 		} catch (e) {
 			button.textContent = 'Couldn\u2019t copy';
-			open('/assets/tools/2026-12/sheet-script.gs', '_blank', 'noopener');
+			open('/assets/js/project/sheet-script.gs', '_blank', 'noopener');
 		}
 		setTimeout(() => { button.textContent = 'Copy the script'; }, 2000);
 	});

@@ -10,7 +10,7 @@
 .tool section > * + * { margin-top: 1rem; }
 
 /* Log, History, Totals */
-.views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 4px; border-radius: 999px; background: var(--pill-bg); }
+.views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; background: var(--pill-bg); }
 .views span { min-height: 40px; padding: 0 1rem; border: 0; font-weight: 500; transition: background-color 0.15s, color 0.15s; }
 .views label:hover input:not(:checked) + span { background: color-mix(in srgb, var(--brand) 12%, transparent); }
 .views input:checked + span { background: var(--brand); color: var(--brand-ink); font-weight: 600; }
