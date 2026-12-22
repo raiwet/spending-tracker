@@ -197,7 +197,7 @@ dialog { max-height: min(calc(100% - 1.5rem), calc(var(--vh, 100dvh) - 1.5rem));
 .cal .day.out { visibility: hidden; }
 .cal .day .n { font-size: 0.85rem; color: var(--text-muted); }
 .cal .day.hot .n { color: var(--brand-ink); }
-.cal .day.today .n { font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+.cal .day.today .n { font-weight: 800; }
 .tool .cal button.day.picked { box-shadow: inset 0 0 0 2px var(--text); }
 .cal-key { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin: 0.6rem 0 0 !important; font-size: 0.85rem; }
 .heat-key { display: inline-flex; align-items: center; gap: 3px; }
