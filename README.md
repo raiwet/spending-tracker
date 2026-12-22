@@ -18,15 +18,16 @@ It also loads `/subscription-tracker/subs.js`, so each renewal in the [Subscript
 
 ## Shared files
 
-It also loads files shared by all the tools from the main site (raiwet.github.io),
-scripts from `/assets/js/project/` and styles from `/assets/css/project/`:
+It also loads files shared by all the tools from the main site (raiwet.github.io), by
+dated release. This one uses **2026-12**:
 
-- `/assets/css/project/tool.css` and `scroll.css`: the base look and scroll bars
-- `/assets/js/project/look.js`: the site's look when opened from raiwet.ca
-- `/assets/js/project/sheet-script.gs`: the script its Google Sheet runs
+- `/assets/css/projects/2026-12/tool.css` and `scroll.css`: the base look and scroll bars
+- `/assets/js/projects/2026-12/look.js`: the site's look when opened from raiwet.ca
+- `/assets/js/projects/2026-12/sheet-script.gs`: the script its Google Sheet runs
 
-A change to a shared file reaches every tool at once. Details are in the main site's
-`docs/assets/js/project/README.md`.
+To move it to a newer release, change `2026-12` in `docs/index.html` and check the
+tool still looks and works right. Details are in the main site's
+`docs/assets/js/projects/README.md`.
 
 Your data is saved in the browser on raiwet.ca, so it isn't affected by which repo
 serves the page.
