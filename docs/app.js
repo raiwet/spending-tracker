@@ -15,6 +15,11 @@
 	let D;
 	try { D = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
 	D = Object.assign({ entries: {}, categories: S.STARTERS.slice(), queue: [], lastSync: 0, subs: {}, charges: {}, added: {}, subsAt: 0 }, D || {});
+	// What's saved has a version. When its shape changes, raise DATA_VERSION and upgrade older
+	// data here, one version at a time (if (D.v < 2) { …; D.v = 2; }), so nothing saved is lost.
+	const DATA_VERSION = 1;
+	if (!(D.v >= 1)) D.v = 1;  // saved before versions were added
+	if (D.v > DATA_VERSION) console.warn('Saved by a newer version of this tool; it may not all show here.');
 	D.added = D.added || {};
 	D.settings = Object.assign({ url: '', key: '' }, D.settings || {});
 	const SUBS = typeof SUB !== 'undefined';  // the Subscription Tracker's file loaded: renewals can be added

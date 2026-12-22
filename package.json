@@ -1,0 +1,11 @@
+{
+	"name": "spending-tracker",
+	"private": true,
+	"description": "Tests for the Spending Tracker (the tool itself is plain files in docs/, served by GitHub Pages)",
+	"scripts": {
+		"test": "playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.1"
+	}
+}

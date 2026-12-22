@@ -1,0 +1,38 @@
+# Runs the tests on every push and pull request. A failure here doesn't stop the site
+# updating (Pages publishes straight from the branch); it shows up as a red cross and an email.
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:  # the main site re-runs these when the shared files change
+    inputs:
+      site-ref:
+        type: string
+        default: main
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: raiwet/spending-tracker
+      - uses: actions/checkout@v4  # the main site: the shared files and the test kit
+        with:
+          repository: raiwet/raiwet.github.io
+          ref: ${{ inputs.site-ref || 'main' }}
+          path: .site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-report
+          path: playwright-report/
+          retention-days: 14

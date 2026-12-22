@@ -31,3 +31,16 @@ tool still looks and works right. Details are in the main site's
 
 Your data is saved in the browser on raiwet.ca, so it isn't affected by which repo
 serves the page.
+
+## Tests
+
+The tests check that it opens without errors, saves (with a second copy on the device), syncs to a Sheet and on to a second device, restores from a backup and an earlier copy, and works offline. They run on GitHub after every push.
+
+To run them on your own computer (needs Node):
+
+```
+git clone https://github.com/raiwet/raiwet.github.io .site
+npm ci
+npx playwright install chromium
+npx playwright test
+```
