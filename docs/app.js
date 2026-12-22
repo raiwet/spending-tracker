@@ -25,17 +25,11 @@
 	const SUBS = typeof SUB !== 'undefined';  // the Subscription Tracker's file loaded: renewals can be added
 	const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
 
-	function queue(op) {
-		// A newer change to the same thing replaces the older one
-		D.queue = D.queue.filter(o => !(!o.id && o.type === op.type) && !(o.id && o.id === op.id));
-		D.queue.push(op);
-		keep();
-	}
+	const queue = (op, later) => SY.queue(op, later);  // waits for the next sync (sync.js)
 
 	// ── Syncing with the Sheet ───────────────────
 
-	let syncing = false, again = false, problem = '';
-	const connected = () => !!(D.settings.url && D.settings.key);
+	const connected = () => SY.connected();  // to a Sheet, or a file
 	const headers = cols => cols.map(c => c[0]), formats = cols => cols.map(c => c[1]);
 
 	function toSheet(op) {
@@ -45,72 +39,46 @@
 		if (op.type === 'categories') return { action: 'replace', table: S.CATEGORIES, headers: headers(S.CATEGORY_COLUMNS), formats: formats(S.CATEGORY_COLUMNS), rows: D.categories.map(c => [c.emoji, c.name]) };
 	}
 
-	// Tells apart being offline from the Sheet not answering (a wrong address, or not shared with Anyone)
-	const reach = (url, options) => fetch(url, options).catch(() => { throw new Error(navigator.onLine ? 'unreachable' : 'offline'); });
-	async function sync() {
-		if (!connected()) return showSync();
-		if (syncing) { again = true; return; }
-		syncing = true;
-		problem = '';
-		showSync();
-		const sent = D.queue.slice();
-		try {
-			const answer = await reach(D.settings.url, {
-				method: 'POST',  // sent as plain text, which Google's servers accept from any site
-				body: JSON.stringify({ key: D.settings.key, ops: sent.map(toSheet).filter(Boolean), pull: [S.SPENDING, S.CATEGORIES].concat(SUBS ? [SUB.TABLE, SUB.CHARGES] : []) }),
-			}).then(r => r.json());
-			if (!answer.ok) throw new Error(answer.error === 'key' ? 'key' : 'sheet: ' + answer.error);
-			D.queue = D.queue.filter(op => !sent.includes(op));
+	// Saving and syncing are the shared sync.js: the Sheet, or a file on this computer. This says
+	// how changes become rows (toSheet) and how what comes back is merged in (apply).
+	const SY = ToolSync({
+		tool: 'spending-tracker', name: 'Spending Tracker',
+		data: () => D, keep,
+		conn: { get: () => D.settings },
+		toOps: toSheet,
+		pull: () => [S.SPENDING, S.CATEGORIES].concat(SUBS ? [SUB.TABLE, SUB.CHARGES] : []),
+		apply(tables) {
 			// What the Sheet has, with any changes made while this was happening on top
-			const fresh = S.fromTable(answer.tables[S.SPENDING]);
+			const fresh = S.fromTable(tables[S.SPENDING]);
 			for (const op of D.queue) {
 				if (op.type === 'save' && D.entries[op.id]) fresh[op.id] = D.entries[op.id];
 				if (op.type === 'delete') delete fresh[op.id];
 			}
 			D.entries = fresh;
-			const list = S.categoriesFrom(answer.tables[S.CATEGORIES]);
+			const list = S.categoriesFrom(tables[S.CATEGORIES]);
 			if (list.length && !D.queue.some(op => op.type === 'categories')) D.categories = list;
-			else if (!list.length) { queue({ type: 'categories' }); again = true; }
+			else if (!list.length) { queue({ type: 'categories' }); }
 			// Subscriptions, and how far their renewals have been added (the later date wins)
 			if (SUBS) {
-				D.subs = SUB.fromTable(answer.tables[SUB.TABLE]);
-				D.subsAt = Date.now();
-				const done = SUB.chargesFrom(answer.tables[SUB.CHARGES]);
+				if (SY.kind() === 'sheet') {  // the two trackers share a Sheet; a file is this tracker's alone
+					D.subs = SUB.fromTable(tables[SUB.TABLE]);
+					D.subsAt = Date.now();
+				}
+				const done = SUB.chargesFrom(tables[SUB.CHARGES]);
 				for (const k in done.through) {
 					if (D.queue.some(op => op.id === 'charge:' + k)) continue;  // this device's newer note goes up next
 					if (!(D.charges[k] >= done.through[k])) D.charges[k] = done.through[k];
 					D.added[k] = Object.assign({}, D.added[k] || {}, done.added[k] || {});
 				}
 			}
-			D.lastSync = Date.now();
-			keep();
-			renderAll();
-			setTimeout(addRenewals);
-		} catch (err) {
-			problem = err instanceof SyntaxError ? 'not data' : err.message || 'something went wrong';  // SyntaxError: a web page came back, not data
-			if (!['key', 'offline', 'unreachable', 'not data'].includes(problem)) console.error(err);
-		} finally {
-			syncing = false;
-			showSync();
-			if (again) { again = false; sync(); }
-		}
-	}
+		},
+		everything: () => Object.keys(D.entries).map(id => ({ type: 'save', id })).concat([{ type: 'categories' }], Object.keys(D.charges || {}).map(sub => ({ type: 'charge', id: 'charge:' + sub, sub }))),
+		render: () => { renderAll(); setTimeout(addRenewals); },
+		shown: () => { showNudge(); },
+	});
+	const sync = () => SY.run();
 
-	function showSync() {
-		if (window.Safety) Safety.report({ connected: connected(), waiting: D.queue.length, problem, retry: sync });  // warns at the top if changes are stuck
-		const waiting = D.queue.length, changes = waiting === 1 ? '1 change' : `${waiting} changes`;
-		let text;
-		if (!connected()) text = 'Saved on this device only. Turn on sync in Settings.';
-		else if (syncing) text = 'Syncing…';
-		else if (problem === 'key') text = 'Not syncing: the key is wrong. Check it in Settings.';
-		else if (problem === 'not data') text = 'Not syncing: the address sent back a web page, not data. Check that it ends in /exec and the script is deployed with access for Anyone.';
-		else if (problem === 'unreachable') text = 'Couldn\u2019t sync. Check the address in Settings, and that the script is deployed with access for Anyone.';
-		else if (problem === 'offline') text = waiting ? `Offline. ${changes} will sync when you're back online.` : 'Offline. Showing what\u2019s on this device.';
-		else if (problem) text = `Couldn't sync: ${problem}.`;
-		else text = waiting ? `${changes} waiting to sync.` : 'Synced.';
-		$('sync').textContent = text;
-		showNudge();
-	}
+	const showSync = () => SY.show();
 
 	// ── Views ────────────────────────────────────
 
@@ -131,8 +99,8 @@
 	// is noted in the Sheet, so one you delete isn't added again, on any device.
 
 	function subscriptions() {
-		const here = SUB.onDevice();  // the Subscription Tracker on this device, if it's newer than the last sync
-		const list = here && here.subs && (!connected() || (here.queue || []).length || (here.lastSync || 0) > D.subsAt) ? here.subs : D.subs || {};
+		const here = SUB.onDevice();  // the Subscription Tracker on this device, if it's newer than the last sync (or the only copy, when saving to a file)
+		const list = here && here.subs && (!connected() || SY.kind() !== 'sheet' || (here.queue || []).length || (here.lastSync || 0) > D.subsAt) ? here.subs : D.subs || {};
 		return Object.values(list).map(s => SUB.tidy(Object.assign({}, s)));
 	}
 	let adding = false;
@@ -640,14 +608,14 @@
 
 	let editingSheet = false;
 	function showConnection(message) {
-		const on = connected(), locked = on && !editingSheet;
+		const on = SY.sheetOn(), locked = on && !editingSheet;  // the Sheet itself, whichever place is chosen
 		for (const id of ['url', 'key']) { $(id).readOnly = locked; $(id).classList.toggle('locked', locked); }
 		$('connect').disabled = locked;
 		$('edit-sheet').disabled = !on;
 		$('edit-sheet').textContent = editingSheet ? 'Cancel' : 'Edit';
 		$('disconnect').hidden = !(on && editingSheet);
-		$('sheet-state').className = 'sheet-state' + (on ? ' on' : '') + (on && problem && problem !== 'offline' ? ' trouble' : '');
-		$('sheet-state-text').textContent = !on ? 'Not connected' : problem === 'key' ? 'Key not accepted' : problem && problem !== 'offline' ? 'Connected, but not syncing' : problem === 'offline' ? 'Connected, offline for now' : 'Sync is on';
+		$('sheet-state').className = 'sheet-state' + (on ? ' on' : '') + (on && SY.problem && SY.problem !== 'offline' ? ' trouble' : '');
+		$('sheet-state-text').textContent = !on ? 'Not connected' : SY.problem === 'key' ? 'Key not accepted' : SY.problem && SY.problem !== 'offline' ? 'Connected, but not syncing' : SY.problem === 'offline' ? 'Connected, offline for now' : 'Sync is on';
 		$('connect-status').textContent = message !== undefined ? message : on ? $('sync').textContent : 'Paste in the address and key from setting up sync, then tap Save. The Guide shows how.';
 	}
 	function fillConnection() {
@@ -682,12 +650,12 @@
 		editingSheet = false;
 		showConnection('Connecting…');
 		await sync();
-		showConnection(problem ? $('sync').textContent : 'Connected. Your spending is syncing.');
+		showConnection(SY.problem ? $('sync').textContent : 'Connected. Your spending is syncing.');
 	});
 	$('disconnect').addEventListener('click', () => {
 		Object.assign(D.settings, { url: '', key: '' });
 		keep();
-		problem = '';
+		SY.problem = '';
 		fillConnection();
 		showConnection('Sync is off on this device. Your spending stays here, and in what was already synced.');
 		showSync();

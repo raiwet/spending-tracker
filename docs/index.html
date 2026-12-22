@@ -180,7 +180,7 @@
 					<input type="file" id="import-file" accept=".csv,text/csv" hidden>
 					</section>
 					<section class="part">
-					<h3>Backup</h3>
+					<h3>Export</h3>
 					<p class="muted">Everything on this device, as a spreadsheet file.</p>
 					<div class="row"><button type="button" id="export">Download CSV</button></div>
 					</section>
@@ -284,8 +284,20 @@
 					<p>If you change the script later, use <b>Deploy → Manage deployments</b>, edit, and pick a new version, so the address stays the same.</p>
 					</section>
 					<section class="part">
+					<h3 id="guide-file">Saving to a file instead</h3>
+					<p>A computer that can't reach Google, or where you'd rather not use it, can save to a file on that computer instead. In Settings, under Saving, choose <b>File</b>, then <b>Make a new file</b> (or <b>Use an existing one</b> the tracker made).</p>
+					<ul>
+						<li>The file is updated after every change, and read back whenever you open the tracker or come back to it.</li>
+						<li>Keep it in a Koofr, OneDrive or Google Drive folder and it reaches your other computers too: choose <b>Use an existing one</b> there. Before each save the tracker reads the file, so what another computer added is kept.</li>
+						<li>It needs Chrome or Edge on a computer. Phones keep using the Google Sheet. Each visit the browser asks once before the page may change the file: tap <b>Allow</b> beside the saving line.</li>
+						<li>Switching brings everything on this device along to the new place, the Sheet or the file.</li>
+						<li>Renewals from the Subscription Tracker are still added: it reads that tracker on the same computer, since the file is this tracker’s alone.</li>
+					</ul>
+					<p>It's a JSON file, plain text with one row per line, and the same tables as the Sheet. This choice is for this computer only.</p>
+					</section>
+					<section class="part">
 					<h3>Privacy</h3>
-					<p>Your spending goes only to your own Google Sheet, and is kept on this device so it works offline.</p>
+					<p>Your spending goes only to your own Google Sheet (or a file you choose), and is kept on this device so it works offline.</p>
 					</section>
 				</div>
 			</dialog>
@@ -294,6 +306,7 @@
 		<script src="/assets/tools/2026-12/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
 		<script src="spending.js"></script>
 		<script src="/subscription-tracker/subs.js"></script>  <!-- renewals from the Subscription Tracker -->
+		<script src="/assets/tools/2026-12/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
 		<script src="app.js"></script>
 	</body>
 </html>
