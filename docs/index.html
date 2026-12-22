@@ -44,6 +44,7 @@
 		<script src="/assets/js/projects/2026-12/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
 		<script src="/assets/js/projects/2026-12/install.js" defer></script>  <!-- works offline, and can be installed -->
 		<script src="/assets/js/projects/2026-12/pin.js" defer></script>  <!-- the tab bar stays at the top while scrolling -->
+		<script src="/assets/js/projects/2026-12/copy.js" defer></script>  <!-- copy buttons in boxes marked data-copy -->
 </head>
 	<body>
 		<nav class="nav" id="site-nav" data-logo></nav>
@@ -165,8 +166,8 @@
 					<h3 style="margin-top: 0">Sync</h3>
 					<p class="muted">Paste in the two things from setting up sync. The <button type="button" class="link" data-open-guide>Guide</button> shows how.</p>
 					<p class="sheet-state" id="sheet-state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="sheet-state-text"></span></p>
-					<div><label for="url">Script address</label><input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-					<div><label for="key">Key</label><input id="key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div><label for="url">Script address</label><input id="url" data-copy type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div><label for="key">Key</label><input id="key" data-copy type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
 					<div class="row"><button type="button" class="main" id="connect">Save</button><button type="button" id="edit-sheet">Edit</button></div>
 					<div class="row" id="disconnect-row"><button type="button" class="quiet" id="disconnect" hidden>Disconnect this device</button></div>
 					<p class="muted" id="connect-status" role="status"></p>
