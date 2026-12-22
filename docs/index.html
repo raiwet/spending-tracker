@@ -273,18 +273,40 @@
 					</section>
 					<section class="part">
 					<h3 id="guide-setup">Setting up your Google Sheet</h3>
-					<p>You only do this once. Other devices just need the address and key.</p>
-					<ol>
-						<li>Make a new Google Sheet, at <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>. Give it any name.</li>
-						<li>Choose <b>Extensions → Apps Script</b>. Delete what's there and paste in the script. <button type="button" id="copy-script" style="display: inline-flex; min-height: 36px; margin-top: 0.4rem">Copy the script</button></li>
-						<li>Save (the disk icon). Pick <b>setup</b> in the list beside <b>Run</b>, then tap Run.</li>
-						<li>Google asks for permission. Choose your account, then <b>Advanced → Go to … (unsafe)</b> and <b>Allow</b>. It says unsafe because Google hasn't reviewed your own script.</li>
-						<li>The <b>Execution log</b> shows <code>Your key: …</code>. Copy the key.</li>
-						<li>Choose <b>Deploy → New deployment</b>. Click the gear and pick <b>Web app</b>. Set <b>Execute as</b> to Me and <b>Who has access</b> to Anyone, then Deploy.</li>
-						<li>Copy the <b>Web app</b> address. Paste it and the key into Settings, and tap Save.</li>
+					<p>This keeps your spending in a Google Sheet in your own Drive, backed up and on all your devices. It takes about five minutes, once, and is easiest on a computer. Each other device then just needs the address and key it gives you.</p>
+					<p><b>In short</b>, if you know Apps Script: paste the script into the Sheet’s Apps Script project, run <b>setup</b> for your key, deploy it as a web app (execute as you, access for Anyone), and paste the <code>/exec</code> address and the key in Settings (and in the Subscription Tracker, if you use it).</p>
+					<p>The Subscription Tracker can use this same Sheet, so a name that covers both is handy.</p>
+<ol class="setup-steps">
+						<li><b>Make the Sheet.</b> Open <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>. Click <b>Untitled spreadsheet</b> at the top left and name it something you’ll recognise, like <b>Spending and Subscriptions</b>. Leave it empty: the tracker adds its own tabs.</li>
+						<li><b>Open Apps Script.</b> In the Sheet’s menu, choose <b>Extensions → Apps Script</b>. A code editor opens in a new tab. Click <b>Untitled project</b> at the top and name it too, like <b>Spending and Subscriptions sync</b>; that’s the name Google shows when it asks for permission.</li>
+						<li><b>Paste in the script.</b> Select everything in the editor (Ctrl+A, or ⌘A on a Mac), delete it, and paste this in. Then save: the disk icon, or Ctrl+S (⌘S). <button type="button" id="copy-script" style="display: flex; width: fit-content; min-height: 36px; margin-top: 0.5rem">Copy the script</button></li>
+						<li><b>Run setup.</b> In the toolbar above the code, the menu beside <b>Run</b> should say <b>setup</b>; pick it if not. Click <b>Run</b>. The first time, Google asks for permission:
+							<ul>
+								<li>Click <b>Review permissions</b> and choose your account.</li>
+								<li>Google warns that it hasn’t verified the app. That’s expected for a script of your own. Click <b>Advanced</b>, then <b>Go to Spending and Subscriptions sync (unsafe)</b>.</li>
+								<li>Click <b>Allow</b>. It asks for your spreadsheets, so it can use this Sheet (it only touches the Sheet it’s in), and your Drive, which is only used for pictures you upload, like book covers.</li>
+							</ul></li>
+						<li><b>Copy your key.</b> The <b>Execution log</b> opens at the bottom of the page, under the code, with a line like <code>Your key: 3f9c…</code>. Copy just the key, everything after “Your key:”. If you don’t see the log, click <b>Execution log</b> in the toolbar. Can’t find the key later? Run <b>setup</b> again: it shows the same key.</li>
+						<li><b>Deploy it as a web app.</b> This gives the script an address the tracker can reach.
+							<ul>
+								<li>Click the blue <b>Deploy</b> button at the top right, then <b>New deployment</b>.</li>
+								<li>Next to <b>Select type</b>, click the gear and choose <b>Web app</b>.</li>
+								<li><b>Description</b>: anything, or leave it blank.</li>
+								<li><b>Execute as</b>: <b>Me</b>. The script then works with your access to your own Sheet.</li>
+								<li><b>Who has access</b>: <b>Anyone</b>. This lets the tracker reach the script from your browser. Your key is what keeps everyone else out. (No <b>Anyone</b> option? Some work accounts turn it off; use a personal Google account.)</li>
+								<li>Click <b>Deploy</b>. If Google asks for permission again, allow it as in step 4.</li>
+								<li>Copy the <b>Web app</b> URL with its <b>Copy</b> button. It starts with <code>https://script.google.com/macros/s/</code> and ends with <code>/exec</code>. (Not the Deployment ID, and not an address ending in <code>/dev</code>.)</li>
+							</ul></li>
+						<li><b>Connect the tracker.</b> Paste the address and the key in Settings (and in the Subscription Tracker, if you use it), under <b>Saving</b> with <b>Google Sheet</b> chosen, and tap <b>Save</b>. In a moment the status line says <b>Synced</b>, and the tracker’s tabs appear in your Sheet.</li>
 					</ol>
-					<p>"Anyone" lets this page reach the script, but nothing happens without your key. Keep the key private. If it ever gets out, run <b>newKey</b> the same way as setup.</p>
-					<p>If you change the script later, use <b>Deploy → Manage deployments</b>, edit, and pick a new version, so the address stays the same.</p>
+					<p><b>On your other devices</b>, paste the same address and key into Settings. A password manager is a good place to keep them.</p>
+					<p><b>If something’s not right:</b></p>
+					<ul>
+						<li><b>“The key is wrong”</b>: copy it again from the Execution log, with no spaces before or after.</li>
+						<li><b>“Sent back a web page”</b>: the address must end in <code>/exec</code>, and <b>Who has access</b> must be <b>Anyone</b>. To check, use <b>Deploy → Manage deployments</b>.</li>
+						<li><b>Your key got out</b>: pick <b>newKey</b> beside <b>Run</b> and run it, then paste the new key into Settings on each device.</li>
+						<li><b>Pasting in a newer script later</b>: save, then use <b>Deploy → Manage deployments</b>, click the pencil, set <b>Version</b> to <b>New version</b>, and click <b>Deploy</b>. The address stays the same. (A <b>New deployment</b> would give you a new address to paste everywhere.)</li>
+					</ul>
 					</section>
 					<section class="part">
 					<h3 id="guide-file">Saving to a file instead</h3>
