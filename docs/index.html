@@ -43,6 +43,7 @@
 		<script src="/assets/js/projects/2026-12/remember.js" data-remember="view hist span"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
 		<script src="/assets/js/projects/2026-12/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
 		<script src="/assets/js/projects/2026-12/install.js" defer></script>  <!-- works offline, and can be installed -->
+		<script src="/assets/js/projects/2026-12/pin.js" defer></script>  <!-- the tab bar stays at the top while scrolling -->
 </head>
 	<body>
 		<nav class="nav" id="site-nav" data-logo></nav>
@@ -51,10 +52,12 @@
 			<img class="logo" src="icon.svg" alt="">
 			<h1>Spending Tracker</h1>
 
-			<div class="choices views" role="radiogroup" aria-label="View">
-				<label><input type="radio" name="view" value="log" checked><span>Log</span></label>
-				<label><input type="radio" name="view" value="history"><span>History</span></label>
-				<label><input type="radio" name="view" value="totals"><span>Statistics</span></label>
+			<div class="pin">  <!-- stays at the top while scrolling (pin.js) -->
+				<div class="choices views" role="radiogroup" aria-label="View">
+					<label><input type="radio" name="view" value="log" checked><span>Log</span></label>
+					<label><input type="radio" name="view" value="history"><span>History</span></label>
+					<label><input type="radio" name="view" value="totals"><span>Statistics</span></label>
+				</div>
 			</div>
 			<div class="bar">
 				<p class="sync muted" id="sync" role="status"></p>
@@ -118,7 +121,7 @@
 						<span class="amt" id="cal-total"></span>
 					</div>
 					<div class="cal" id="cal"></div>
-					<p class="muted cal-key">Darker days cost more. The emojis are where it went, biggest first.</p>
+					<p class="muted cal-key"><span>Tap a day to see what was spent.</span><span class="heat-key" aria-hidden="true">Less <i style="--heat: 0%"></i><i style="--heat: 15%"></i><i style="--heat: 30%"></i><i style="--heat: 50%"></i><i style="--heat: 70%"></i> More</span></p>
 					<div id="cal-day"></div>
 				</div>
 			</section>

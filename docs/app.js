@@ -430,7 +430,6 @@
 	// History as a calendar: a month at a time, of what the search and category show
 	let calMonth = today().slice(0, 7), calPicked = '';
 	const histMode = () => document.querySelector('[name=hist]:checked').value;
-	const short = n => n >= 1000 ? `$${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `$${Math.round(n)}`;
 	function renderCal(list) {
 		const [y, m] = calMonth.split('-').map(Number), days = new Date(y, m, 0).getDate(), lead = new Date(y, m - 1, 1).getDay();
 		const byDay = {};
@@ -449,11 +448,10 @@
 			const cats = {};
 			for (const e of l) cats[e.category] = (cats[e.category] || 0) + e.amount;
 			const order = Object.keys(cats).sort((a, b) => cats[b] - cats[a]);
+			// A heat map: just the date, darker the more was spent (tap it for the details)
 			const heat = t ? Math.round(12 + 58 * Math.sqrt(t / top)) : 0;  // square root, so small days still show
 			const b = el('button', { type: 'button', className: 'day' + (d === today() ? ' today' : '') + (d === calPicked ? ' picked' : '') + (heat > 45 ? ' hot' : '') },
-				el('span', { className: 'n', textContent: n }),
-				el('span', { className: 'e' }, ...order.slice(0, 2).map(c => emojiOf(c)), ...(order.length > 2 ? [el('span', { className: 'wide', textContent: order.slice(2, 4).map(emojiOf).join('') })] : [])),
-				el('span', { className: 't' }, ...(t ? [el('span', { className: 'wide', textContent: S.fmt(t) }), el('span', { className: 'narrow', textContent: short(t) })] : [])));
+				el('span', { className: 'n', textContent: n }));
 			b.style.setProperty('--heat', heat + '%');
 			b.title = t ? `${niceDate(d)}: ${S.fmt(t)}\n` + order.map(c => `${emojiOf(c)} ${c}: ${S.fmt(cats[c])}`).join('\n') : niceDate(d);
 			b.setAttribute('aria-label', t ? `${niceDate(d)}, ${S.fmt(t)}: ${order.join(', ')}` : `${niceDate(d)}, nothing`);
