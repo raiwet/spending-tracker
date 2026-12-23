@@ -5,7 +5,7 @@ const SLUG = 'spending-tracker';
 const SITE = '.site';  // a copy of raiwet.github.io: the shared files and the test kit
 export default defineConfig({
 	testDir: '.',
-	testMatch: '*.spec.mjs',
+	testIgnore: /\/\.(site|spending)\//,  // other repos' copies
 	timeout: 60000,
 	workers: 1,  // one stand-in Sheet, shared
 	retries: process.env.CI ? 1 : 0,

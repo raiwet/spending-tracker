@@ -13,7 +13,7 @@ Live at **[raiwet.ca/spending-tracker](https://raiwet.ca/spending-tracker/)**, s
 | `docs/assets/js/spending.js` | Spending as data: Sheet rows, categories, totals and CSV imports |
 | `docs/assets/js/app.js` | The page itself |
 
-It also loads `/subscription-tracker/subs.js`, so each renewal in the [Subscription Tracker](https://raiwet.ca/subscription-tracker/) is added to your spending on its date.
+It also loads `/subscription-tracker/assets/js/subscriptions.js`, so each renewal in the [Subscription Tracker](https://raiwet.ca/subscription-tracker/) is added to your spending on its date.
 | `docs/assets/svg/icon.svg`, `docs/assets/png/icon.png` | Its icon (the PNG is for home screens) |
 
 ## Shared files
