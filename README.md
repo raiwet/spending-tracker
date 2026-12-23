@@ -9,12 +9,12 @@ Live at **[raiwet.ca/spending-tracker](https://raiwet.ca/spending-tracker/)**, s
 | File | What it is |
 | --- | --- |
 | `docs/index.html` | The page |
-| `docs/style.css` | This tool's own styles |
-| `docs/spending.js` | Spending as data: Sheet rows, categories, totals and CSV imports |
-| `docs/app.js` | The page itself |
+| `docs/assets/css/style.css` | This tool's own styles |
+| `docs/assets/js/spending.js` | Spending as data: Sheet rows, categories, totals and CSV imports |
+| `docs/assets/js/app.js` | The page itself |
 
 It also loads `/subscription-tracker/subs.js`, so each renewal in the [Subscription Tracker](https://raiwet.ca/subscription-tracker/) is added to your spending on its date.
-| `docs/icon.svg`, `docs/icon.png` | Its icon (the PNG is for home screens) |
+| `docs/assets/svg/icon.svg`, `docs/assets/png/icon.png` | Its icon (the PNG is for home screens) |
 
 ## Shared files
 
@@ -39,6 +39,7 @@ The tests check that it opens without errors, saves (with a second copy on the d
 To run them on your own computer (needs Node):
 
 ```
+cd tests
 git clone https://github.com/raiwet/raiwet.github.io .site
 npm ci
 npx playwright install chromium

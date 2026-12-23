@@ -1,5 +1,5 @@
 // The Spending Tracker's tests
-import { test, expect, trackerTests, stored } from '../.site/tests/kit/common.mjs';
+import { test, expect, trackerTests, stored } from './.site/tests/kit/common.mjs';
 
 async function add(page, item, amount = '12.50') {
 	await page.click('label:has(input[value="log"])');
