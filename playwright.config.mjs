@@ -17,6 +17,6 @@ export default defineConfig({
 	},
 	webServer: [
 		{ command: `node ${SITE}/tests/kit/serve.mjs`, url: `http://localhost:8174/${SLUG}/`, reuseExistingServer: !process.env.CI, env: { SITE: `${SITE}/docs`, TOOL: 'docs', SLUG, PORT: '8174' } },
-		{ command: `node ${SITE}/tests/kit/fakesheet.cjs ${SITE}/docs/assets/js/projects/2026-12c/sheet-script.gs`, url: 'http://localhost:8171/dump', reuseExistingServer: !process.env.CI },
+		{ command: `node ${SITE}/tests/kit/fakesheet.cjs ${SITE}/docs/assets/js/projects/2026-12-23/sheet-script.gs`, url: 'http://localhost:8171/dump', reuseExistingServer: !process.env.CI },
 	],
 });

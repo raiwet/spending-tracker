@@ -5,7 +5,6 @@
 
 /* ── Spending ─────────────────────────────── */
 
-.tool .categories .new-category { min-height: 44px; padding: 0 1rem; border: 2px dashed var(--brand); background: none; font-weight: 500; }
 
 /* A purchase in a list */
 .purchase { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0; border-top: 1px solid var(--pill-bg); }
@@ -19,7 +18,7 @@
 .day-head h2, .month-head h2 { margin: 0; }
 .month-head { margin-top: 1.6rem; }
 .month-head:first-child { margin-top: 0; }
-.month-so-far { margin-top: 0.8rem !important; padding-top: 0.6rem; border-top: 1px solid var(--pill-bg); }
+.month-so-far { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--pill-bg); }
 
 /* Totals */
 .stats div { display: flex; flex-direction: column; }
@@ -46,8 +45,8 @@
 .purchase .place a { color: inherit; }
 
 /* Category: Expand shows every category, A to Z; Collapse goes back to the recent ones */
-.tool .categories .all-categories.all-categories { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 1rem 0 0.8rem; border: 2px solid var(--brand); background: var(--bg); color: var(--brand); font-weight: 600; }
-.tool .categories .all-categories.all-categories:hover { background: color-mix(in srgb, var(--brand) 10%, var(--bg)); }
+.tool .categories .all-categories { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 1rem 0 0.8rem; border: 2px solid var(--brand); background: var(--bg); color: var(--brand); font-weight: 600; }
+.tool .categories .all-categories:hover { background: color-mix(in srgb, var(--brand) 10%, var(--bg)); }
 .all-categories svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* History on a phone: Category on its own row, so neither box is squeezed */
