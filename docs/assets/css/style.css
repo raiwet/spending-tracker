@@ -2,9 +2,7 @@
 :where(html) { --brand: #4d7c0f; }
 @media (prefers-color-scheme: dark) { :where(html) { --brand: #a3d95b; } }
 
-
 /* ── Spending ─────────────────────────────── */
-
 
 /* A purchase in a list */
 .purchase { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0; border-top: 1px solid var(--pill-bg); }
@@ -14,15 +12,9 @@
 .purchase .muted { font-size: 0.9rem; }
 .purchase .about { margin-top: 0.15rem; font-size: 0.95rem; white-space: pre-line; }
 .purchase.is-editing { background: var(--pill-bg); border-radius: 12px; padding-left: 0.5rem; padding-right: 0.5rem; }
-.day-head, .month-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.3rem; }
-.day-head h2, .month-head h2 { margin: 0; }
-.month-head { margin-top: 1.6rem; }
-.month-head:first-child { margin-top: 0; }
 .month-so-far { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--pill-bg); }
 
 /* Totals */
-.stats div { display: flex; flex-direction: column; }
-.stats .muted { font-size: 0.85rem; }
 .column-chart { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-bottom: 1.3rem; }
 .column-chart .column { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; }
 .column-chart .column-fill { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--brand); }
@@ -38,9 +30,7 @@
 .category-name { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
 .category-name > .emoji { flex: none; width: 1.6rem; text-align: center; font-size: 1.25rem; }
 .category-count { display: block; font-size: 0.85rem; }
-.tool #category-emoji { text-align: center; font-size: 1.3rem; }
 .dialog-body pre { overflow-x: auto; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--pill-bg); font-size: 0.85rem; }
-#locate-status:empty { display: none; }
 .purchase .place { display: block; margin-top: 0.1rem; font-size: 0.9rem; }
 .purchase .place a { color: inherit; }
 
@@ -52,15 +42,6 @@
 /* History on a phone: Category on its own row, so neither box is squeezed */
 @media (max-width: 600px) { .search-fields { grid-template-columns: 1fr; gap: 1rem; } }
 
-/* History as a calendar */
+/* History: list or calendar */
 .history-mode span { gap: 0.45rem; min-height: 38px; padding-left: 0.9rem; }
 .history-mode svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.calendar .week-total { display: none; }
-.tool .calendar button.day { position: relative; gap: 2px; overflow: hidden; }
-#calendar-day { margin-top: 1.2rem; }
-@media (min-width: 960px) {
-	.calendar { grid-template-columns: repeat(7, minmax(0, 1fr)) 5.5rem; }
-	.calendar .week-total { display: flex; align-items: center; justify-content: flex-end; padding-right: 0.3rem; font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
-	.calendar .weekday.week-total { justify-content: flex-end; font-weight: 400; }
-	.tool .calendar button.day { min-height: 64px; padding: 7px 8px; }
-}

@@ -32,3 +32,30 @@ test('deleting a category asks first, and can be undone', async ({ page }) => {
 	await page.click('#toast-undo');
 	await expect.poll(names).toEqual(before);
 });
+
+// A file, as if picked in Settings
+const csv = (page, text) => page.setInputFiles('#import-file', { name: 'mine.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+
+test('imports a CSV, and the calendar shows it', async ({ page }) => {
+	const month = new Date().toLocaleDateString('en-CA').slice(0, 7);
+	await page.goto('./');
+	await csv(page, `Date,Amount,Item,Category\n${month}-01,10.00,Bread,Groceries\n${month}-01,5.00,Book,Zines\n`);
+	await expect(page.locator('#import-text')).toContainText('Found 2 purchases');
+	await page.click('#import-go');
+	await expect(page.locator('#import-text')).toContainText('Imported 2 purchases.');
+	await page.click('#import-cancel');
+	expect((await stored(page, 'spending-tracker')).categories.map(c => c.name)).toContain('Zines');
+	await page.click('label:has([name=view][value=history])');
+	await page.click('label:has([name=history-view][value=calendar])');
+	await expect(page.locator('#calendar-total')).toContainText('15.00');
+	const first = page.locator('#calendar button.day').first();
+	await expect(first).toHaveClass(/hot/);
+	await first.click();
+	await expect(page.locator('#calendar-day')).toContainText('Bread');
+	await first.click();
+	await expect(page.locator('#calendar-day')).toBeEmpty();
+	await page.click('#calendar-previous');
+	await expect(page.locator('#calendar-total')).toContainText('0.00');
+	await page.click('#calendar-next');
+	await expect(page.locator('#calendar-total')).toContainText('15.00');
+});

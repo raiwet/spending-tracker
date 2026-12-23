@@ -112,26 +112,6 @@ const Spending = (function () {
 	// ── Importing a CSV ──────────────────────────
 	// Columns can be in any order: Date, Amount, Item, Store, Category, Description, Location.
 	// Dates as 2026-12-21, or as your bank writes them (12/21/2026).
-	function readCSV(text) {
-		const rows = [];
-		let row = [], cell = '', quoted = false;
-		text = text.replace(/^\uFEFF/, '');
-		for (let i = 0; i < text.length; i++) {
-			const ch = text[i];
-			if (quoted) {
-				if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-				else if (ch === '"') quoted = false;
-				else cell += ch;
-			} else if (ch === '"') quoted = true;
-			else if (ch === ',') { row.push(cell); cell = ''; }
-			else if (ch === '\n' || ch === '\r') {
-				if (ch === '\r' && text[i + 1] === '\n') i++;
-				row.push(cell); rows.push(row); row = []; cell = '';
-			} else cell += ch;
-		}
-		if (cell || row.length) { row.push(cell); rows.push(row); }
-		return rows.filter(r => r.some(c => c.trim()));
-	}
 	function toDate(v) {
 		const s = String(v).trim();
 		let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -142,7 +122,7 @@ const Spending = (function () {
 		return isNaN(d) ? '' : d.toLocaleDateString('en-CA');
 	}
 	function fromCSV(text) {
-		const rows = readCSV(text);
+		const rows = Tracker.parseCSV(text);
 		if (rows.length < 2) return { entries: [], skipped: 0, problem: 'There\u2019s nothing in that file.' };
 		const head = rows[0].map(h => h.trim().toLowerCase());
 		const col = (...names) => head.findIndex(h => names.includes(h));

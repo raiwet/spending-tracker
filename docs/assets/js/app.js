@@ -1,36 +1,23 @@
 (function () {
-	const { $, el, newId, today, monthName, pencilButton, binButton, say, askDelete, formProblem, connectionSettings, downloadCsv, keepSyncing, locationBox, mapLink } = Tracker;  // the parts every tracker shares
+	const { $, el, newId, today, monthName, pencilButton, binButton, saved, saveRows, replaceRows, deleteRows, view, say, askDelete, formProblem, connectionSettings, downloadCsv, importer, keepSyncing, monthCalendar, locationBox, mapLink } = Tracker;  // the parts every tracker shares
 	const STORAGE_KEY = 'spending-tracker';
 	const niceDate = date => Tracker.niceDate(date, { weekday: true });
 
 	// ── What's kept on this device ───────────────
 	// entries: every purchase. categories: your list. queue: changes the Sheet hasn't got yet.
 
-	let data;
-	try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
-	data = Object.assign({ entries: {}, categories: Spending.STARTERS.slice(), queue: [], lastSync: 0, subs: {}, charges: {}, added: {}, subsAt: 0 }, data || {});
-	// What's saved has a version. When its shape changes, raise DATA_VERSION and upgrade older
-	// data here, one version at a time (if (data.v < 2) { …; data.v = 2; }), so nothing saved is lost.
-	const DATA_VERSION = 1;
-	if (!(data.v >= 1)) data.v = 1;  // saved before versions were added
-	if (data.v > DATA_VERSION) console.warn('Saved by a newer version of this tool; it may not all show here.');
+	const { data, keep } = saved(STORAGE_KEY, { entries: {}, categories: Spending.STARTERS.slice(), queue: [], lastSync: 0, subs: {}, charges: {}, added: {}, subsAt: 0 });
 	data.added = data.added || {};
 	data.settings = Object.assign({ url: '', key: '' }, data.settings || {});
 	const HAS_SUBSCRIPTIONS = typeof Subscriptions !== 'undefined';  // the Subscription Tracker's file loaded: renewals can be added
-	const keep = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
-
-	const queue = (op, later) => syncer.queue(op, later);  // waits for the next sync (sync.js)
 
 	// ── Syncing with the Sheet ───────────────────
 
-	const connected = () => syncer.connected();  // to a Sheet, or a file
-	const headers = cols => cols.map(c => c[0]), formats = cols => cols.map(c => c[1]);
-
 	function changeToRows(op) {
-		if (op.type === 'save') return data.entries[op.id] && { action: 'save', table: Spending.SPENDING, headers: headers(Spending.COLUMNS), formats: formats(Spending.COLUMNS), rows: [Spending.row(data.entries[op.id])] };
-		if (op.type === 'delete') return { action: 'delete', table: Spending.SPENDING, id: 'Entry ID', ids: [op.id] };
-		if (op.type === 'charge') return HAS_SUBSCRIPTIONS && { action: 'save', table: Subscriptions.CHARGES, headers: headers(Subscriptions.CHARGE_COLUMNS), formats: formats(Subscriptions.CHARGE_COLUMNS), rows: [[op.sub, data.charges[op.sub], JSON.stringify(data.added[op.sub] || {})]] };
-		if (op.type === 'categories') return { action: 'replace', table: Spending.CATEGORIES, headers: headers(Spending.CATEGORY_COLUMNS), formats: formats(Spending.CATEGORY_COLUMNS), rows: data.categories.map(c => [c.emoji, c.name]) };
+		if (op.type === 'save') return data.entries[op.id] && saveRows(Spending.SPENDING, Spending.COLUMNS, [Spending.row(data.entries[op.id])]);
+		if (op.type === 'delete') return deleteRows(Spending.SPENDING, 'Entry ID', [op.id]);
+		if (op.type === 'charge') return HAS_SUBSCRIPTIONS && saveRows(Subscriptions.CHARGES, Subscriptions.CHARGE_COLUMNS, [[op.sub, data.charges[op.sub], JSON.stringify(data.added[op.sub] || {})]]);
+		if (op.type === 'categories') return replaceRows(Spending.CATEGORIES, Spending.CATEGORY_COLUMNS, data.categories.map(c => [c.emoji, c.name]));
 	}
 
 	// Saving and syncing are the shared sync.js: the Sheet, or a file on this computer. This says
@@ -42,13 +29,7 @@
 		toOps: changeToRows,
 		pull: () => [Spending.SPENDING, Spending.CATEGORIES].concat(HAS_SUBSCRIPTIONS ? [Subscriptions.TABLE, Subscriptions.CHARGES] : []),
 		apply(tables) {
-			// What the Sheet has, with any changes made while this was happening on top
-			const fresh = Spending.fromTable(tables[Spending.SPENDING]);
-			for (const op of data.queue) {
-				if (op.type === 'save' && data.entries[op.id]) fresh[op.id] = data.entries[op.id];
-				if (op.type === 'delete') delete fresh[op.id];
-			}
-			data.entries = fresh;
+			data.entries = syncer.merge(Spending.fromTable(tables[Spending.SPENDING]), data.entries);
 			const list = Spending.categoriesFrom(tables[Spending.CATEGORIES]);
 			if (list.length && !data.queue.some(op => op.type === 'categories')) data.categories = list;
 			else if (!list.length) { queue({ type: 'categories' }); }
@@ -70,13 +51,10 @@
 		render: () => { renderAll(); setTimeout(addRenewals); },
 		shown: () => connectionPart.showNudge(),
 	});
-	const sync = () => syncer.run();
-
-	const showSync = () => syncer.show();
+	const { queue, run: sync, show: showSync, connected } = syncer;
 
 	// ── Views ────────────────────────────────────
 
-	const view = () => document.querySelector('[name=view]:checked').value;
 	function showView() {
 		for (const v of ['log', 'history', 'totals']) $('view-' + v).hidden = view() !== v;
 		if (view() === 'history') renderHistory();
@@ -324,14 +302,14 @@
 		const d = $('date').value || today(), list = Spending.sorted(data.entries).filter(e => e.date === d);
 		const month = Spending.summary(data.entries, d.slice(0, 7) + '-01', d.slice(0, 7) + '-31').total;
 		$('day-summary').replaceChildren(
-			el('div', { className: 'day-head' }, el('h2', { textContent: d === today() ? 'Today' : niceDate(d) }), el('span', { className: 'amount', textContent: Spending.format(Spending.total(list)) })),
+			el('div', { className: 'list-head' }, el('h2', { textContent: d === today() ? 'Today' : niceDate(d) }), el('span', { className: 'amount', textContent: Spending.format(Spending.total(list)) })),
 			...(list.length ? list.map(e => entryRow(e)) : [el('p', { className: 'muted', textContent: 'Nothing yet.' })]),
 			el('p', { className: 'muted month-so-far', textContent: `${monthName(d.slice(0, 7)).split(' ')[0]} so far: ${Spending.format(month)}` }));
 	}
 
 	// ── History ──────────────────────────────────
 
-	let shownCount = 60;
+	let shownCount = 60, foundEntries = [];
 	function renderHistory() {
 		const names = [...new Set(data.categories.map(c => c.name).concat(Object.values(data.entries).map(e => e.category).filter(Boolean)))].sort(Spending.alpha);
 		const was = $('history-category').value;
@@ -346,7 +324,7 @@
 		for (const e of list.slice(0, shownCount)) {
 			if (e.date.slice(0, 7) !== month) {
 				month = e.date.slice(0, 7);
-				rows.push(el('div', { className: 'month-head' }, el('h2', { textContent: monthName(month) }), el('span', { className: 'amount', textContent: Spending.format(monthTotals[month]) })));
+				rows.push(el('div', { className: 'list-head' }, el('h2', { textContent: monthName(month) }), el('span', { className: 'amount', textContent: Spending.format(monthTotals[month]) })));
 			}
 			rows.push(entryRow(e, true));
 		}
@@ -355,51 +333,31 @@
 		const asCal = historyView() === 'calendar';
 		$('history-list').hidden = asCal;
 		$('history-calendar').hidden = !asCal;
-		if (asCal) renderCalendar(list);
+		foundEntries = list;
+		if (asCal) calendar.draw();
 	}
-	// History as a calendar: a month at a time, of what the search and category show
-	let calendarMonth = today().slice(0, 7), calendarPicked = '';
 	const historyView = () => document.querySelector('[name=history-view]:checked').value;
-	function renderCalendar(list) {
-		const [y, m] = calendarMonth.split('-').map(Number), days = new Date(y, m, 0).getDate(), lead = new Date(y, m - 1, 1).getDay();
-		const byDay = {};
-		for (const e of list) if (e.date.startsWith(calendarMonth)) (byDay[e.date] = byDay[e.date] || []).push(e);
-		const totals = Object.fromEntries(Object.entries(byDay).map(([d, l]) => [d, Spending.total(l)]));
-		const most = Math.max(0, ...Object.values(totals)), monthTotal = Spending.total(Object.values(byDay).flat());
-		const cells = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => el('span', { className: 'weekday', textContent: d }));
-		cells.push(el('span', { className: 'weekday week-total', textContent: 'Week' }));
-		let week = 0;
-		const endWeek = () => { cells.push(el('span', { className: 'week-total', textContent: week ? Spending.format(week) : '' })); week = 0; };
-		for (let i = 0; i < lead; i++) cells.push(el('span', { className: 'day blank' }));
-		for (let dayOfMonth = 1; dayOfMonth <= days; dayOfMonth++) {
-			const date = `${calendarMonth}-${String(dayOfMonth).padStart(2, '0')}`, l = byDay[date] || [], spent = totals[date] || 0;
-			week += spent;
-			// Where it went that day, biggest first
-			const cats = {};
-			for (const e of l) cats[e.category] = (cats[e.category] || 0) + e.amount;
-			const order = Object.keys(cats).sort((a, b) => cats[b] - cats[a]);
-			// A heat map: just the date, darker the more was spent (tap it for the details)
-			const heat = spent ? Math.round(12 + 58 * Math.sqrt(spent / most)) : 0;  // square root, so small days still show
-			const b = el('button', { type: 'button', className: 'day' + (date === today() ? ' today' : '') + (date === calendarPicked ? ' picked' : '') + (heat > 45 ? ' hot' : '') },
-				el('span', { className: 'day-number', textContent: dayOfMonth }));
-			b.style.setProperty('--heat', heat + '%');
-			b.title = spent ? `${niceDate(date)}: ${Spending.format(spent)}\n` + order.map(c => `${emojiOf(c)} ${c}: ${Spending.format(cats[c])}`).join('\n') : niceDate(date);
-			b.setAttribute('aria-label', spent ? `${niceDate(date)}, ${Spending.format(spent)}: ${order.join(', ')}` : `${niceDate(date)}, nothing`);
-			b.addEventListener('click', () => { calendarPicked = calendarPicked === date ? '' : date; renderHistory(); });
-			cells.push(b);
-			if ((lead + dayOfMonth) % 7 === 0) endWeek();
-		}
-		if ((lead + days) % 7) { for (let i = (lead + days) % 7; i < 7; i++) cells.push(el('span', { className: 'day blank' })); endWeek(); }
-		$('calendar').replaceChildren(...cells);
-		$('calendar-title').textContent = monthName(calendarMonth);
-		$('calendar-total').textContent = Spending.format(monthTotal);
-		const l = calendarPicked.startsWith(calendarMonth) ? byDay[calendarPicked] || [] : null;
-		$('calendar-day').replaceChildren(...(l ? [el('div', { className: 'day-head' }, el('h2', { textContent: niceDate(calendarPicked) }), el('span', { className: 'amount', textContent: Spending.format(Spending.total(l)) })),
-			...(l.length ? l.map(e => entryRow(e)) : [el('p', { className: 'muted', textContent: 'Nothing this day.' })])] : []));
-	}
-	const shiftMonth = k => { const [y, m] = calendarMonth.split('-').map(Number); calendarMonth = new Date(y, m - 1 + k, 15).toLocaleDateString('en-CA').slice(0, 7); renderHistory(); };
-	$('calendar-previous').addEventListener('click', () => shiftMonth(-1));
-	$('calendar-next').addEventListener('click', () => shiftMonth(1));
+	// History as a calendar: a month at a time, of what the search and category show
+	const calendar = monthCalendar({
+		month(from, to) {
+			const days = {}, list = foundEntries.filter(e => e.date >= from && e.date <= to);
+			for (const date of new Set(list.map(e => e.date))) {
+				// Where it went that day, biggest first
+				const that = list.filter(e => e.date === date), amount = Spending.total(that), by = {};
+				for (const e of that) by[e.category] = (by[e.category] || 0) + e.amount;
+				const names = Object.keys(by).sort((a, b) => by[b] - by[a]);
+				days[date] = { amount, about: `${Spending.format(amount)}, ${names.join(', ')}`, title: `${niceDate(date)}: ${Spending.format(amount)}\n` + names.map(name => `${emojiOf(name)} ${name}: ${Spending.format(by[name])}`).join('\n') };
+			}
+			return { days, total: Spending.format(Spending.total(list)) };
+		},
+		details(date) {
+			const list = foundEntries.filter(e => e.date === date);
+			return [el('div', { className: 'list-head' }, el('h2', { textContent: niceDate(date) }), el('span', { className: 'amount', textContent: Spending.format(Spending.total(list)) })),
+				...(list.length ? list.map(e => entryRow(e)) : [el('p', { className: 'muted', textContent: 'Nothing this day.' })])];
+		},
+		dayName: niceDate,
+		week: Spending.format,
+	});
 	document.querySelectorAll('[name=history-view]').forEach(r => r.addEventListener('change', renderHistory));
 
 	$('history-search').addEventListener('input', () => { shownCount = 60; renderHistory(); });
@@ -560,42 +518,27 @@
 
 	// ── Import ───────────────────────────────────
 
-	let pendingImport = [];
-	$('import-pick').addEventListener('click', () => $('import-file').click());
-	$('import-file').addEventListener('change', async () => {
-		const file = $('import-file').files[0];
-		$('import-file').value = '';
-		if (!file) return;
-		const got = Spending.fromCSV(await file.text());
-		pendingImport = got.entries;
-		if (got.problem || !pendingImport.length) {
-			$('import-summary').textContent = got.problem || 'No purchases found in that file. The Guide shows the columns it reads.';
-			$('import-go').hidden = true;
-		} else {
-			const dates = pendingImport.map(e => e.date).sort();
-			$('import-summary').textContent = `Found ${pendingImport.length === 1 ? '1 purchase' : `${pendingImport.length} purchases`} from ${niceDate(dates[0])} to ${niceDate(dates[dates.length - 1])}, ${Spending.format(Spending.total(pendingImport))} in all.` + (got.skipped ? ` ${got.skipped} row${got.skipped === 1 ? ' was' : 's were'} skipped, with no date or amount.` : '');
-			$('import-go').hidden = false;
-		}
-		$('settings').close();
-		$('import-dialog').showModal();
+	const showImport = importer(async ([file]) => {
+		const { entries, problem } = Spending.fromCSV(await file.text());
+		if (problem || !entries.length) return showImport(problem || 'No purchases found in that file. The Guide shows the columns it reads.');
+		const dates = entries.map(e => e.date).sort();
+		showImport(`Found ${purchases(entries.length)} from ${niceDate(dates[0])} to ${niceDate(dates[dates.length - 1])}, ${Spending.format(Spending.total(entries))} in all.`, { run: () => bringIn(entries) });
 	});
-	$('import-go').addEventListener('click', () => {
-		const now = new Date().toISOString();
-		for (const p of pendingImport) {
-			const category = p.category || 'Other';
-			if (!data.categories.some(c => c.name.toLowerCase() === category.toLowerCase())) { data.categories.push({ emoji: '🏷️', name: category }); queue({ type: 'categories' }); }
-			const name = data.categories.find(c => c.name.toLowerCase() === category.toLowerCase()).name;
-			const e = { id: newId(), date: p.date, amount: p.amount, item: p.item || name, store: p.store, category: name, about: p.about, location: p.location, lat: '', lng: '', logged: now };
-			data.entries[e.id] = e;
-			queue({ type: 'save', id: e.id });
+	const purchases = n => n === 1 ? '1 purchase' : `${n.toLocaleString('en-CA')} purchases`;
+	function bringIn(entries) {
+		const logged = new Date().toISOString();
+		for (const p of entries) {
+			const category = p.category || 'Other', same = c => c.name.toLowerCase() === category.toLowerCase();
+			if (!data.categories.some(same)) { data.categories.push({ emoji: '🏷️', name: category }); queue({ type: 'categories' }); }
+			const { name } = data.categories.find(same);
+			const entry = { id: newId(), date: p.date, amount: p.amount, item: p.item || name, store: p.store, category: name, about: p.about, location: p.location, lat: '', lng: '', logged };
+			data.entries[entry.id] = entry;
+			queue({ type: 'save', id: entry.id });
 		}
-		const n = pendingImport.length;
-		pendingImport = [];
-		$('import-dialog').close();
+		showImport(`Imported ${purchases(entries.length)}.`);
 		renderAll();
-		say(`Imported ${n === 1 ? '1 purchase' : `${n} purchases`}.`);
 		sync();
-	});
+	}
 
 	$('export').addEventListener('click', () => {
 		downloadCsv([Spending.COLUMNS.map(c => c[0])].concat(Spending.sorted(data.entries).map(Spending.row)), `spending-${today()}.csv`);
@@ -610,6 +553,7 @@
 		if (view() === 'history') renderHistory();
 		if (view() === 'totals') renderTotals();
 	}
+
 	// ── Adding from a link, like an iOS Shortcut ──
 	// raiwet.ca/spending-tracker/?amount=4.75&item=Latte&store=Starbucks&category=Coffee&save=yes
 	// fills in the form; with save=yes it's added straight away. The Guide lists everything it reads.
