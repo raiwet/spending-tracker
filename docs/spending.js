@@ -161,5 +161,3 @@ const Spending = (function () {
 
 	return { SPENDING, CATEGORIES, COLUMNS, CATEGORY_COLUMNS, STARTERS, toNumber, toCents, format, oneEmoji, row, fromTable, categoriesFrom, sorted, places, alpha, total, summary, search, fromCSV };
 })();
-// The old name, until the Subscription Tracker (which loads this file too) has moved to the new one
-const S = Object.assign({ num: Spending.toNumber, cents: Spending.toCents }, Spending);
