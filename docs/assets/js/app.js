@@ -1,5 +1,5 @@
 (function () {
-	const { $, el, newId, today, monthName, pencilButton, binButton, say, formProblem, connectionSettings, downloadCsv, keepSyncing, locationBox, mapLink } = Tracker;  // the parts every tracker shares
+	const { $, el, newId, today, monthName, pencilButton, binButton, say, askDelete, formProblem, connectionSettings, downloadCsv, keepSyncing, locationBox, mapLink } = Tracker;  // the parts every tracker shares
 	const STORAGE_KEY = 'spending-tracker';
 	const niceDate = date => Tracker.niceDate(date, { weekday: true });
 
@@ -297,17 +297,12 @@
 	$('delete').addEventListener('click', () => {
 		const entry = data.entries[editing];
 		if (!entry) return;
-		delete data.entries[entry.id];
-		queue({ type: 'delete', id: entry.id });
-		clearForm();
-		renderAll();
-		sync();
-		say(`Deleted ${entry.item}, ${Spending.format(entry.amount)}.`, () => {  // Undo puts it back as it was
-			data.entries[entry.id] = entry;
-			queue({ type: 'save', id: entry.id });
-			renderAll();
-			sync();
-			say(`${entry.item} is back.`);
+		const change = type => { queue({ type, id: entry.id }); renderAll(); sync(); };
+		askDelete('purchase', {
+			name: entry.item,
+			details: `${Spending.format(entry.amount)} \u00b7 ${niceDate(entry.date)}`,
+			remove: () => { delete data.entries[entry.id]; clearForm(); change('delete'); },
+			restore: () => { data.entries[entry.id] = entry; change('save'); },
 		});
 	});
 	$('date').addEventListener('change', renderDay);
@@ -496,21 +491,15 @@
 		for (const e of Object.values(data.entries)) count[e.category] = (count[e.category] || 0) + 1;
 		$('category-list').replaceChildren(...data.categories.slice().sort((a, b) => Spending.alpha(a.name, b.name)).map(item => {
 			const pencil = pencilButton(`Edit ${item.name}`, () => openCategory(false, item));
-			const bin = binButton(`Remove ${item.name}`, () => {
-				const index = data.categories.findIndex(x => x.name === item.name);  // by name: a sync may have brought a fresh copy
-				if (index < 0) return;
-				const [gone] = data.categories.splice(index, 1);
-				queue({ type: 'categories' });
-				renderCategoryList();
-				renderCategories();
-				sync();
-				say(`Removed ${gone.name}. What's recorded under it stays.`, () => {
-					if (!data.categories.some(x => x.name === gone.name)) data.categories.splice(Math.min(index, data.categories.length), 0, gone);
-					queue({ type: 'categories' });
-					renderCategoryList();
-					renderCategories();
-					sync();
-					say(`${gone.name} is back.`);
+			const bin = binButton(`Delete ${item.name}`, () => {
+				const change = () => { queue({ type: 'categories' }); renderCategoryList(); renderCategories(); sync(); };
+				const at = () => data.categories.findIndex(x => x.name === item.name);  // by name: a sync may have brought a fresh copy
+				let index;
+				askDelete('category', {
+					name: `${item.emoji} ${item.name}`,
+					text: 'What\u2019s recorded under it stays.',
+					remove: () => { index = at(); if (index >= 0) data.categories.splice(index, 1); change(); },
+					restore: () => { if (at() < 0) data.categories.splice(Math.max(0, Math.min(index, data.categories.length)), 0, item); change(); },
 				});
 			});
 			const n = count[item.name] || 0;

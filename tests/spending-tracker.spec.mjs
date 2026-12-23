@@ -20,3 +20,15 @@ test('Totals add up what was spent', async ({ page }) => {
 	await page.click('label:has(input[value="totals"])');
 	await expect(page.locator('#period-stats')).toContainText('20.00');
 });
+
+test('deleting a category asks first, and can be undone', async ({ page }) => {
+	const names = async () => page.locator('#category-list .category-name').allTextContents();
+	await page.goto('./');
+	await page.click('#open-settings');
+	const before = await names();
+	await page.locator('#category-list button[aria-label^="Delete "]').first().click();
+	await page.click('#ask-yes');
+	await expect.poll(names).toHaveLength(before.length - 1);
+	await page.click('#toast-undo');
+	await expect.poll(names).toEqual(before);
+});
