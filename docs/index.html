@@ -3,7 +3,7 @@
 	Spending Tracker
 	Records what you spend each day, with totals by day, month and year, and a
 	search. Saves on the device first, then to your own Google Sheet through
-	/assets/js/projects/2026-12b/sheet-script.gs (setup is in the Guide).
+	/assets/js/projects/2026-12c/sheet-script.gs (setup is in the Guide).
 
 	The Sheet has a row per purchase in a tab called "Spending", and your
 	categories in a tab called "Categories".
@@ -34,18 +34,19 @@
 		<link rel="apple-touch-icon" href="icon.png">
 		<link rel="manifest" href="manifest.webmanifest">  <!-- installable as an app -->
 		<meta name="theme-color" content="#4d7c0f">
-		<link rel="stylesheet" href="/assets/css/projects/2026-12b/scroll.css">
-		<link rel="stylesheet" href="/assets/css/projects/2026-12b/tool.css">
-		<link rel="stylesheet" href="/assets/css/projects/2026-12b/popup.css">
+		<link rel="stylesheet" href="/assets/css/projects/2026-12c/scroll.css">
+		<link rel="stylesheet" href="/assets/css/projects/2026-12c/tool.css">
+		<link rel="stylesheet" href="/assets/css/projects/2026-12c/popup.css">
 		<link rel="stylesheet" href="style.css">
-		<script src="/assets/js/projects/2026-12b/store.js"></script>  <!-- a second copy of what's saved on this device -->
-		<script src="/assets/js/projects/2026-12b/safety.js" data-keys="spending-tracker" data-name="Spending Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
-		<script src="/assets/js/projects/2026-12b/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
-		<script src="/assets/js/projects/2026-12b/remember.js" data-remember="view history-view period"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
-		<script src="/assets/js/projects/2026-12b/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
-		<script src="/assets/js/projects/2026-12b/install.js" defer></script>  <!-- works offline, and can be installed -->
-		<script src="/assets/js/projects/2026-12b/pin.js" defer></script>  <!-- the tab bar stays at the top while scrolling -->
-		<script src="/assets/js/projects/2026-12b/copy.js" defer></script>  <!-- copy buttons in boxes marked data-copy -->
+		<script src="/assets/js/projects/2026-12c/store.js"></script>  <!-- a second copy of what's saved on this device -->
+		<script src="/assets/js/projects/2026-12c/safety.js" data-keys="spending-tracker" data-name="Spending Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
+		<script src="/assets/js/projects/2026-12c/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
+		<script src="/assets/js/projects/2026-12c/remember.js" data-remember="view history-view period"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
+		<script src="/assets/js/projects/2026-12c/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
+		<script src="/assets/js/projects/2026-12c/popup.js" defer></script>  <!-- opening and closing the pop-ups -->
+		<script src="/assets/js/projects/2026-12c/install.js" defer></script>  <!-- works offline, and can be installed -->
+		<script src="/assets/js/projects/2026-12c/pin.js" defer></script>  <!-- the tab bar stays at the top while scrolling -->
+		<script src="/assets/js/projects/2026-12c/copy.js" defer></script>  <!-- copy buttons in boxes marked data-copy -->
 </head>
 	<body>
 		<nav class="nav" id="site-nav" data-logo></nav>
@@ -330,10 +331,11 @@
 			</dialog>
 		</main>
 
-		<script src="/assets/js/projects/2026-12b/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
+		<script src="/assets/js/projects/2026-12c/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
 		<script src="spending.js"></script>
 		<script src="/subscription-tracker/subs.js"></script>  <!-- renewals from the Subscription Tracker -->
-		<script src="/assets/js/projects/2026-12b/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
+		<script src="/assets/js/projects/2026-12c/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
+		<script src="/assets/js/projects/2026-12c/tracker.js"></script>  <!-- what every tracker's page does the same way: messages, the Sheet connection, export -->
 		<script src="app.js"></script>
 	</body>
 </html>

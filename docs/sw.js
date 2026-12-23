@@ -1,2 +1,2 @@
 // This tool's offline worker. It lives beside the page so it can look after it; the work is shared.
-importScripts('/assets/js/projects/2026-12b/sw-core.js');
+importScripts('/assets/js/projects/2026-12c/sw-core.js');
