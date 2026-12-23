@@ -5,7 +5,7 @@ async function add(page, item, amount = '12.50') {
 	await page.click('label:has(input[value="log"])');
 	await page.fill('#amount', amount);
 	await page.fill('#item', item);
-	await page.locator('#cats label').first().click();
+	await page.locator('#category-choices label').first().click();
 	await page.click('#save');
 	await expect(page.locator('#toast-text')).toBeVisible();
 }
@@ -18,5 +18,5 @@ test('Totals add up what was spent', async ({ page }) => {
 	await add(page, 'Coffee', '4.25');
 	await add(page, 'Lunch', '15.75');
 	await page.click('label:has(input[value="totals"])');
-	await expect(page.locator('#t-stats')).toContainText('20.00');
+	await expect(page.locator('#period-stats')).toContainText('20.00');
 });

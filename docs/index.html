@@ -41,7 +41,7 @@
 		<script src="/assets/js/projects/2026-12b/store.js"></script>  <!-- a second copy of what's saved on this device -->
 		<script src="/assets/js/projects/2026-12b/safety.js" data-keys="spending-tracker" data-name="Spending Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
 		<script src="/assets/js/projects/2026-12b/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
-		<script src="/assets/js/projects/2026-12b/remember.js" data-remember="view hist span"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
+		<script src="/assets/js/projects/2026-12b/remember.js" data-remember="view history-view period"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
 		<script src="/assets/js/projects/2026-12b/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
 		<script src="/assets/js/projects/2026-12b/install.js" defer></script>  <!-- works offline, and can be installed -->
 		<script src="/assets/js/projects/2026-12b/pin.js" defer></script>  <!-- the tab bar stays at the top while scrolling -->
@@ -87,7 +87,7 @@
 				</div>
 				<fieldset>
 					<legend>Category</legend>
-					<div class="choices categories" id="cats" role="radiogroup" aria-label="Category"></div>
+					<div class="choices categories" id="category-choices" role="radiogroup" aria-label="Category"></div>
 				</fieldset>
 				<div><label for="about">Description <span class="muted">(optional)</span></label><textarea id="about" rows="2" maxlength="400"></textarea></div>
 				<div class="row">
@@ -97,52 +97,52 @@
 				<datalist id="items"></datalist>
 				<datalist id="stores"></datalist>
 
-				<div class="side" id="day"></div>
+				<div class="side" id="day-summary"></div>
 			</section>
 
 			<!-- ── History ─────────────────────────── -->
 			<section id="view-history" hidden>
 				<div class="pair search-fields">
-					<div><label for="q">Search</label><input id="q" type="text" enterkeyhint="search" autocomplete="off" placeholder="Item, store, words…"></div>
-					<div><label for="q-cat">Category</label><select id="q-cat"></select></div>
+					<div><label for="history-search">Search</label><input id="history-search" type="text" enterkeyhint="search" autocomplete="off" placeholder="Item, store, words…"></div>
+					<div><label for="history-category">Category</label><select id="history-category"></select></div>
 				</div>
 				<div class="choices history-mode" role="radiogroup" aria-label="Show as">
-					<label><input type="radio" name="hist" value="list" checked><span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>List</span></label>
-					<label><input type="radio" name="hist" value="calendar"><span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</span></label>
+					<label><input type="radio" name="history-view" value="list" checked><span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>List</span></label>
+					<label><input type="radio" name="history-view" value="calendar"><span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</span></label>
 				</div>
 				<p class="muted found" id="found" role="status"></p>
-				<div id="hist-list">
+				<div id="history-list">
 					<div id="history"></div>
-					<div class="row"><button type="button" id="more" hidden>Show more</button></div>
+					<div class="row"><button type="button" id="more-history" hidden>Show more</button></div>
 				</div>
-				<div id="hist-cal" hidden>
+				<div id="history-calendar" hidden>
 					<div class="month-nav">
-						<button type="button" class="icon-btn" id="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-						<h2 id="cal-title"></h2>
-						<button type="button" class="icon-btn" id="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-						<span class="amount" id="cal-total"></span>
+						<button type="button" class="icon-btn" id="calendar-previous" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+						<h2 id="calendar-title"></h2>
+						<button type="button" class="icon-btn" id="calendar-next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+						<span class="amount" id="calendar-total"></span>
 					</div>
-					<div class="calendar" id="cal"></div>
+					<div class="calendar" id="calendar"></div>
 					<p class="muted calendar-key"><span>Tap a day to see what was spent.</span><span class="heat-key" aria-hidden="true">Less <i style="--heat: 0%"></i><i style="--heat: 15%"></i><i style="--heat: 30%"></i><i style="--heat: 50%"></i><i style="--heat: 70%"></i> More</span></p>
-					<div id="cal-day"></div>
+					<div id="calendar-day"></div>
 				</div>
 			</section>
 
 			<!-- ── Totals ──────────────────────────── -->
 			<section id="view-totals" hidden>
-				<dl class="stats big" id="glance"></dl>
+				<dl class="stats big" id="summary-stats"></dl>
 				<div class="period-row">
 					<div class="choices" role="radiogroup" aria-label="Show">
-						<label><input type="radio" name="span" value="month" checked><span>Month</span></label>
-						<label><input type="radio" name="span" value="year"><span>Year</span></label>
+						<label><input type="radio" name="period" value="month" checked><span>Month</span></label>
+						<label><input type="radio" name="period" value="year"><span>Year</span></label>
 					</div>
-					<div><label class="visually-hidden" for="t-when">Which</label><select id="t-when"></select></div>
+					<div><label class="visually-hidden" for="period-choice">Which</label><select id="period-choice"></select></div>
 				</div>
-				<dl class="stats" id="t-stats"></dl>
-				<h2 id="t-bars-title"></h2>
-				<div class="bars" id="t-bars"></div>
+				<dl class="stats" id="period-stats"></dl>
+				<h2 id="period-chart-title"></h2>
+				<div class="bars" id="period-chart"></div>
 				<h2>By category</h2>
-				<div class="bars" id="t-cats"></div>
+				<div class="bars" id="period-categories"></div>
 			</section>
 
 			<div class="foot">
@@ -167,21 +167,21 @@
 					<h3 style="margin-top: 0">Sync</h3>
 					<p class="muted">Paste in the two things from setting up sync. The <button type="button" class="link" data-open-guide>Guide</button> shows how.</p>
 					<p class="sheet-state" id="sheet-state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="sheet-state-text"></span></p>
-					<div><label for="url">Script address</label><input id="url" data-copy type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-					<div><label for="key">Key</label><input id="key" data-copy type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div><label for="sheet-url">Script address</label><input id="sheet-url" data-copy type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div><label for="sheet-key">Key</label><input id="sheet-key" data-copy type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
 					<div class="row"><button type="button" class="main" id="connect">Save</button><button type="button" id="edit-sheet">Edit</button></div>
 					<div class="row" id="disconnect-row"><button type="button" class="quiet" id="disconnect" hidden>Disconnect this device</button></div>
 					<p class="muted" id="connect-status" role="status"></p>
 					</section>
 					<section class="part">
 					<h3>Categories</h3>
-					<div class="row" style="margin-top: 0"><button type="button" id="add-cat">Add a category</button></div>
-					<div id="cat-list"></div>
+					<div class="row" style="margin-top: 0"><button type="button" id="add-category">Add a category</button></div>
+					<div id="category-list"></div>
 					</section>
 					<section class="part">
 					<h3>Import</h3>
 					<p class="muted">Spending from a CSV file, like a bank export. The <button type="button" class="link" data-open-guide="guide-import">Guide</button> shows the columns it reads.</p>
-					<div class="row"><button type="button" id="import">Choose a CSV file</button></div>
+					<div class="row"><button type="button" id="import-pick">Choose a CSV file</button></div>
 					<input type="file" id="import-file" accept=".csv,text/csv" hidden>
 					</section>
 					<section class="part">
@@ -194,20 +194,20 @@
 			</dialog>
 
 			<!-- ── A category ──────────────────────── -->
-			<dialog id="cat-dialog" aria-labelledby="cat-title">
-				<div class="dialog-head"><h2 id="cat-title">New category</h2><button type="button" data-close>Cancel</button></div>
-				<form class="dialog-body" id="cat-form" novalidate>
+			<dialog id="category-dialog" aria-labelledby="category-title">
+				<div class="dialog-head"><h2 id="category-title">New category</h2><button type="button" data-close>Cancel</button></div>
+				<form class="dialog-body" id="category-form" novalidate>
 					<div class="category-fields">
-						<div><label for="cat-emoji">Emoji</label><input id="cat-emoji" type="text" autocomplete="off" maxlength="16" placeholder="🏷️"></div>
-						<div><label for="cat-name">Name</label><input id="cat-name" type="text" autocomplete="off" maxlength="30"></div>
+						<div><label for="category-emoji">Emoji</label><input id="category-emoji" type="text" autocomplete="off" maxlength="16" placeholder="🏷️"></div>
+						<div><label for="category-name">Name</label><input id="category-name" type="text" autocomplete="off" maxlength="30"></div>
 					</div>
-					<p class="muted" id="cat-status" role="status"></p>
-					<div class="row"><button class="main" id="cat-go">Add</button></div>
+					<p class="muted" id="category-status" role="status"></p>
+					<div class="row"><button class="main" id="category-save">Add</button></div>
 				</form>
 			</dialog>
 
 			<!-- ── Import ──────────────────────────── -->
-			<dialog id="importer" aria-labelledby="import-title">
+			<dialog id="import-dialog" aria-labelledby="import-title">
 				<div class="dialog-head"><h2 id="import-title">Import</h2><button type="button" data-close>Cancel</button></div>
 				<div class="dialog-body">
 					<p id="import-summary"></p>

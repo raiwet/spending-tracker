@@ -39,7 +39,7 @@
 .category-name { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
 .category-name > .emoji { flex: none; width: 1.6rem; text-align: center; font-size: 1.25rem; }
 .category-count { display: block; font-size: 0.85rem; }
-.tool #cat-emoji { text-align: center; font-size: 1.3rem; }
+.tool #category-emoji { text-align: center; font-size: 1.3rem; }
 .dialog-body pre { overflow-x: auto; padding: 0.7rem 0.9rem; border-radius: 10px; background: var(--pill-bg); font-size: 0.85rem; }
 #locate-status:empty { display: none; }
 .purchase .place { display: block; margin-top: 0.1rem; font-size: 0.9rem; }
@@ -58,7 +58,7 @@
 .history-mode svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .calendar .week-total { display: none; }
 .tool .calendar button.day { position: relative; gap: 2px; overflow: hidden; }
-#cal-day { margin-top: 1.2rem; }
+#calendar-day { margin-top: 1.2rem; }
 @media (min-width: 960px) {
 	.calendar { grid-template-columns: repeat(7, minmax(0, 1fr)) 5.5rem; }
 	.calendar .week-total { display: flex; align-items: center; justify-content: flex-end; padding-right: 0.3rem; font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }

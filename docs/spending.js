@@ -1,7 +1,7 @@
 // ═════════════════════════════════════════════
 // Spending as data: Sheet rows, categories, totals and imports. Nothing here touches the page.
 // ═════════════════════════════════════════════
-const S = (function () {
+const Spending = (function () {
 	const SPENDING = 'Spending', CATEGORIES = 'Categories';
 
 	// The Sheet's columns, with their number formats ('@' is plain text)
@@ -18,15 +18,15 @@ const S = (function () {
 		['🛍️', 'Shopping'], ['🎉', 'Fun'], ['🎁', 'Gifts'], ['✈️', 'Travel'], ['📦', 'Other'],
 	].map(([emoji, name]) => ({ emoji, name }));
 
-	const num = v => {
+	const toNumber = v => {
 		const s = String(v === null || v === undefined ? '' : v).trim().replace(/[$\s]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.');
 		if (s === '') return '';
 		const n = Number(s);
 		return Number.isFinite(n) ? n : '';
 	};
-	const cents = n => Math.round(n * 100) / 100;
+	const toCents = n => Math.round(n * 100) / 100;
 	const money = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' });
-	const fmt = n => money.format(n || 0);
+	const format = n => money.format(n || 0);
 
 	// One emoji, and nothing else (a flag or a family counts as one)
 	function oneEmoji(text) {
@@ -38,7 +38,7 @@ const S = (function () {
 
 	const row = e => [e.id, e.date, e.amount, e.item, e.store, e.category, e.about, e.location || '', e.lat === undefined ? '' : e.lat, e.lng === undefined ? '' : e.lng, e.logged];
 	// A latitude or longitude, or blank if it isn't one
-	const coord = (v, max) => { const n = num(v); return n === '' || Math.abs(n) > max ? '' : n; };
+	const coord = (v, max) => { const n = toNumber(v); return n === '' || Math.abs(n) > max ? '' : n; };
 
 	function fromTable(table) {
 		const entries = {};
@@ -47,10 +47,10 @@ const S = (function () {
 		table.headers.forEach((name, i) => { at[name] = i; });
 		const get = (r, name) => at[name] === undefined ? '' : r[at[name]];
 		for (const r of table.rows) {
-			const id = String(get(r, 'Entry ID')).trim(), amount = num(get(r, 'Amount'));
+			const id = String(get(r, 'Entry ID')).trim(), amount = toNumber(get(r, 'Amount'));
 			if (!id || amount === '') continue;
 			entries[id] = {
-				id, date: String(get(r, 'Date')).slice(0, 10), amount: cents(amount),
+				id, date: String(get(r, 'Date')).slice(0, 10), amount: toCents(amount),
 				item: String(get(r, 'Item')).trim(), store: String(get(r, 'Store')).trim(),
 				category: String(get(r, 'Category')).trim(), about: String(get(r, 'Description')).trim(),
 				location: String(get(r, 'Location')).trim(), lat: coord(get(r, 'Latitude'), 90), lng: coord(get(r, 'Longitude'), 180), logged: String(get(r, 'Logged')),
@@ -83,7 +83,7 @@ const S = (function () {
 	}
 	// A to Z, ignoring capitals
 	const alpha = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
-	const total = list => cents(list.reduce((t, e) => t + e.amount, 0));
+	const total = list => toCents(list.reduce((t, e) => t + e.amount, 0));
 
 	// Totals for a stretch of time: by category, by day or month, and the biggest day
 	function summary(entries, from, to) {
@@ -91,9 +91,9 @@ const S = (function () {
 		const byCat = {}, byDay = {}, byMonth = {};
 		for (const e of list) {
 			const c = e.category || 'Other';
-			byCat[c] = cents((byCat[c] || 0) + e.amount);
-			byDay[e.date] = cents((byDay[e.date] || 0) + e.amount);
-			byMonth[e.date.slice(0, 7)] = cents((byMonth[e.date.slice(0, 7)] || 0) + e.amount);
+			byCat[c] = toCents((byCat[c] || 0) + e.amount);
+			byDay[e.date] = toCents((byDay[e.date] || 0) + e.amount);
+			byMonth[e.date.slice(0, 7)] = toCents((byMonth[e.date.slice(0, 7)] || 0) + e.amount);
 		}
 		const days = Object.entries(byDay).sort((a, b) => b[1] - a[1]);
 		return { list, total: total(list), byCat, byDay, byMonth, biggest: days[0] || null };
@@ -151,13 +151,15 @@ const S = (function () {
 		const entries = [];
 		let skipped = 0;
 		for (const r of rows.slice(1)) {
-			const date = toDate(r[c.date] || ''), amount = num(r[c.amount]);
+			const date = toDate(r[c.date] || ''), amount = toNumber(r[c.amount]);
 			if (!date || amount === '') { skipped++; continue; }
 			const get = k => c[k] < 0 ? '' : String(r[c[k]] || '').trim();
-			entries.push({ date, amount: cents(Math.abs(amount)), item: get('item'), store: get('store'), category: get('category'), about: get('about'), location: get('location') });
+			entries.push({ date, amount: toCents(Math.abs(amount)), item: get('item'), store: get('store'), category: get('category'), about: get('about'), location: get('location') });
 		}
 		return { entries, skipped };
 	}
 
-	return { SPENDING, CATEGORIES, COLUMNS, CATEGORY_COLUMNS, STARTERS, num, cents, fmt, oneEmoji, row, fromTable, categoriesFrom, sorted, places, alpha, total, summary, search, fromCSV };
+	return { SPENDING, CATEGORIES, COLUMNS, CATEGORY_COLUMNS, STARTERS, toNumber, toCents, format, oneEmoji, row, fromTable, categoriesFrom, sorted, places, alpha, total, summary, search, fromCSV };
 })();
+// The old name, until the Subscription Tracker (which loads this file too) has moved to the new one
+const S = Object.assign({ num: Spending.toNumber, cents: Spending.toCents }, Spending);
