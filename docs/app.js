@@ -206,7 +206,7 @@
 		const many = D.categories.length >= MANY;
 		const names = many && !allCats ? recentCats() : D.categories.map(c => c.name).sort(S.alpha);
 		if (cat && !names.includes(cat)) names.push(cat);  // one that's picked stays in view, even if it's been removed
-		const newBtn = el('button', { type: 'button', className: 'new-cat', textContent: '+ New' });
+		const newBtn = el('button', { type: 'button', className: 'new-category', textContent: '+ New' });
 		newBtn.setAttribute('aria-label', 'New category');
 		newBtn.addEventListener('click', () => openCat(true));
 		box.replaceChildren(newBtn, ...names.map(name => {
@@ -217,7 +217,7 @@
 			});
 			return el('label', {}, input, el('span', { textContent: `${emojiOf(name)}\u2002${name}` }));
 		}), ...(many ? [(() => {
-			const b = el('button', { type: 'button', className: 'all-cats', innerHTML: `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="${allCats ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg>${allCats ? 'Collapse' : 'Expand'}` });
+			const b = el('button', { type: 'button', className: 'all-categories', innerHTML: `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="${allCats ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg>${allCats ? 'Collapse' : 'Expand'}` });
 			b.setAttribute('aria-expanded', String(allCats));
 			b.addEventListener('click', toggleCats);
 			return b;
@@ -381,11 +381,11 @@
 		pencil.setAttribute('aria-label', `Edit ${e.item}, ${niceDate(e.date)}`);
 		pencil.addEventListener('click', () => edit(e.id));
 		const where = [withDate ? niceDate(e.date) : '', e.store, e.category, fromSub(e) ? 'Subscription' : ''].filter(Boolean).join(' · ');
-		return el('div', { className: 'spend' + (e.id === editing ? ' is-editing' : '') },
-			el('span', { className: 'emo', textContent: emojiOf(e.category), title: e.category }),
+		return el('div', { className: 'purchase' + (e.id === editing ? ' is-editing' : '') },
+			el('span', { className: 'emoji', textContent: emojiOf(e.category), title: e.category }),
 			el('div', {}, el('b', { textContent: e.item || e.category }), el('span', { className: 'muted', textContent: where }),
 				...placeLine(e), ...(e.about ? [el('span', { className: 'about', textContent: e.about })] : [])),
-			el('span', { className: 'amt', textContent: S.fmt(e.amount) }),
+			el('span', { className: 'amount', textContent: S.fmt(e.amount) }),
 			pencil);
 	}
 
@@ -394,7 +394,7 @@
 		const d = $('date').value || today(), list = S.sorted(D.entries).filter(e => e.date === d);
 		const month = S.summary(D.entries, d.slice(0, 7) + '-01', d.slice(0, 7) + '-31').total;
 		$('day').replaceChildren(
-			el('div', { className: 'day-head' }, el('h2', { textContent: d === today() ? 'Today' : niceDate(d) }), el('span', { className: 'amt', textContent: S.fmt(S.total(list)) })),
+			el('div', { className: 'day-head' }, el('h2', { textContent: d === today() ? 'Today' : niceDate(d) }), el('span', { className: 'amount', textContent: S.fmt(S.total(list)) })),
 			...(list.length ? list.map(e => entryRow(e)) : [el('p', { className: 'muted', textContent: 'Nothing yet.' })]),
 			el('p', { className: 'muted month-so-far', textContent: `${monthName(d.slice(0, 7)).split(' ')[0]} so far: ${S.fmt(month)}` }));
 	}
@@ -416,7 +416,7 @@
 		for (const e of list.slice(0, shown)) {
 			if (e.date.slice(0, 7) !== month) {
 				month = e.date.slice(0, 7);
-				out.push(el('div', { className: 'month-head' }, el('h2', { textContent: monthName(month) }), el('span', { className: 'amt', textContent: S.fmt(monthTotals[month]) })));
+				out.push(el('div', { className: 'month-head' }, el('h2', { textContent: monthName(month) }), el('span', { className: 'amount', textContent: S.fmt(monthTotals[month]) })));
 			}
 			out.push(entryRow(e, true));
 		}
@@ -436,11 +436,11 @@
 		for (const e of list) if (e.date.startsWith(calMonth)) (byDay[e.date] = byDay[e.date] || []).push(e);
 		const totals = Object.fromEntries(Object.entries(byDay).map(([d, l]) => [d, S.total(l)]));
 		const top = Math.max(0, ...Object.values(totals)), monthTotal = S.total(Object.values(byDay).flat());
-		const cells = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => el('span', { className: 'dow', textContent: d }));
-		cells.push(el('span', { className: 'dow wk', textContent: 'Week' }));
+		const cells = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => el('span', { className: 'weekday', textContent: d }));
+		cells.push(el('span', { className: 'weekday week-total', textContent: 'Week' }));
 		let week = 0;
-		const endWeek = () => { cells.push(el('span', { className: 'wk', textContent: week ? S.fmt(week) : '' })); week = 0; };
-		for (let i = 0; i < lead; i++) cells.push(el('span', { className: 'day out' }));
+		const endWeek = () => { cells.push(el('span', { className: 'week-total', textContent: week ? S.fmt(week) : '' })); week = 0; };
+		for (let i = 0; i < lead; i++) cells.push(el('span', { className: 'day blank' }));
 		for (let n = 1; n <= days; n++) {
 			const d = `${calMonth}-${String(n).padStart(2, '0')}`, l = byDay[d] || [], t = totals[d] || 0;
 			week += t;
@@ -451,7 +451,7 @@
 			// A heat map: just the date, darker the more was spent (tap it for the details)
 			const heat = t ? Math.round(12 + 58 * Math.sqrt(t / top)) : 0;  // square root, so small days still show
 			const b = el('button', { type: 'button', className: 'day' + (d === today() ? ' today' : '') + (d === calPicked ? ' picked' : '') + (heat > 45 ? ' hot' : '') },
-				el('span', { className: 'n', textContent: n }));
+				el('span', { className: 'day-number', textContent: n }));
 			b.style.setProperty('--heat', heat + '%');
 			b.title = t ? `${niceDate(d)}: ${S.fmt(t)}\n` + order.map(c => `${emojiOf(c)} ${c}: ${S.fmt(cats[c])}`).join('\n') : niceDate(d);
 			b.setAttribute('aria-label', t ? `${niceDate(d)}, ${S.fmt(t)}: ${order.join(', ')}` : `${niceDate(d)}, nothing`);
@@ -459,12 +459,12 @@
 			cells.push(b);
 			if ((lead + n) % 7 === 0) endWeek();
 		}
-		if ((lead + days) % 7) { for (let i = (lead + days) % 7; i < 7; i++) cells.push(el('span', { className: 'day out' })); endWeek(); }
+		if ((lead + days) % 7) { for (let i = (lead + days) % 7; i < 7; i++) cells.push(el('span', { className: 'day blank' })); endWeek(); }
 		$('cal').replaceChildren(...cells);
 		$('cal-title').textContent = monthName(calMonth);
 		$('cal-total').textContent = S.fmt(monthTotal);
 		const l = calPicked.startsWith(calMonth) ? byDay[calPicked] || [] : null;
-		$('cal-day').replaceChildren(...(l ? [el('div', { className: 'day-head' }, el('h2', { textContent: niceDate(calPicked) }), el('span', { className: 'amt', textContent: S.fmt(S.total(l)) })),
+		$('cal-day').replaceChildren(...(l ? [el('div', { className: 'day-head' }, el('h2', { textContent: niceDate(calPicked) }), el('span', { className: 'amount', textContent: S.fmt(S.total(l)) })),
 			...(l.length ? l.map(e => entryRow(e)) : [el('p', { className: 'muted', textContent: 'Nothing this day.' })])] : []));
 	}
 	const shiftMonth = k => { const [y, m] = calMonth.split('-').map(Number); calMonth = new Date(y, m - 1 + k, 15).toLocaleDateString('en-CA').slice(0, 7); renderHistory(); };
@@ -515,11 +515,11 @@
 			$('t-bars-title').textContent = 'Each month';
 		}
 		const top = Math.max(...bars.map(b => b[1]), 1);
-		$('t-bars').className = 'columns' + (span === 'month' ? ' days' : '');
+		$('t-bars').className = 'column-chart' + (span === 'month' ? ' days' : '');
 		$('t-bars').replaceChildren(...bars.map(([label, v, title, showLabel]) => {
-			const col = el('div', { className: 'col', title: `${title}: ${S.fmt(v)}` },
-				el('span', { className: 'fill', style: `height: ${Math.max(v ? 2 : 0, v / top * 100)}%` }),
-				el('span', { className: 'lab', textContent: showLabel ? label : '' }));
+			const col = el('div', { className: 'column', title: `${title}: ${S.fmt(v)}` },
+				el('span', { className: 'column-fill', style: `height: ${Math.max(v ? 2 : 0, v / top * 100)}%` }),
+				el('span', { className: 'column-label', textContent: showLabel ? label : '' }));
 			col.setAttribute('aria-label', `${title}: ${S.fmt(v)}`);
 			return col;
 		}));
@@ -528,8 +528,8 @@
 		const cats = Object.entries(s.byCat).sort((a, b) => b[1] - a[1]);
 		$('t-cats').className = 'bars';
 		$('t-cats').replaceChildren(...(cats.length ? cats.map(([name, v]) => el('div', { className: 'bar-row' },
-			el('span', { className: 'emo', textContent: emojiOf(name) }),
-			el('div', {}, el('div', { className: 'bar-top' }, el('span', { textContent: name }), el('span', { className: 'amt', textContent: `${S.fmt(v)} · ${Math.round(v / s.total * 100)}%` })),
+			el('span', { className: 'emoji', textContent: emojiOf(name) }),
+			el('div', {}, el('div', { className: 'bar-label' }, el('span', { textContent: name }), el('span', { className: 'amount', textContent: `${S.fmt(v)} · ${Math.round(v / s.total * 100)}%` })),
 				el('div', { className: 'meter' }, el('span', { style: `width: ${v / cats[0][1] * 100}%` }))))) : [el('p', { className: 'muted', textContent: 'Nothing recorded then.' })]));
 	}
 	document.querySelectorAll('[name=span]').forEach(r => r.addEventListener('change', () => { $('t-when').value = ''; renderTotals(); }));
@@ -691,7 +691,7 @@
 			});
 			const n = count[c.name] || 0;
 			return el('div', { className: 'list-item' },
-				el('span', { className: 'cat-name' }, el('span', { className: 'emo', textContent: c.emoji }), el('span', {}, c.name, el('span', { className: 'muted cat-count', textContent: n ? (n === 1 ? '1 purchase' : `${n} purchases`) : '' }))),
+				el('span', { className: 'category-name' }, el('span', { className: 'emoji', textContent: c.emoji }), el('span', {}, c.name, el('span', { className: 'muted category-count', textContent: n ? (n === 1 ? '1 purchase' : `${n} purchases`) : '' }))),
 				el('span', { className: 'item-buttons' }, pencil, bin));
 		}));
 	}
