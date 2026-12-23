@@ -1,4 +1,6 @@
 /* The tool's own colours. look.js swaps in the site's when you come from raiwet.ca. */
+@layer tool {  /* after the shared layers, before states (see tool.css) */
+
 :where(html) { --brand: #4d7c0f; }
 @media (prefers-color-scheme: dark) { :where(html) { --brand: #a3d95b; } }
 
@@ -45,3 +47,5 @@
 /* History: list or calendar */
 .history-mode span { gap: 0.45rem; min-height: 38px; padding-left: 0.9rem; }
 .history-mode svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+}
