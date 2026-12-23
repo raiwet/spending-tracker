@@ -3,7 +3,7 @@
 	Spending Tracker
 	Records what you spend each day, with totals by day, month and year, and a
 	search. Saves on the device first, then to your own Google Sheet through
-	/assets/js/projects/2026-12/sheet-script.gs (setup is in the Guide).
+	/assets/js/projects/2026-12b/sheet-script.gs (setup is in the Guide).
 
 	The Sheet has a row per purchase in a tab called "Spending", and your
 	categories in a tab called "Categories".
@@ -34,22 +34,23 @@
 		<link rel="apple-touch-icon" href="icon.png">
 		<link rel="manifest" href="manifest.webmanifest">  <!-- installable as an app -->
 		<meta name="theme-color" content="#4d7c0f">
-		<link rel="stylesheet" href="/assets/css/projects/2026-12/scroll.css">
-		<link rel="stylesheet" href="/assets/css/projects/2026-12/tool.css">
+		<link rel="stylesheet" href="/assets/css/projects/2026-12b/scroll.css">
+		<link rel="stylesheet" href="/assets/css/projects/2026-12b/tool.css">
+		<link rel="stylesheet" href="/assets/css/projects/2026-12b/popup.css">
 		<link rel="stylesheet" href="style.css">
-		<script src="/assets/js/projects/2026-12/store.js"></script>  <!-- a second copy of what's saved on this device -->
-		<script src="/assets/js/projects/2026-12/safety.js" data-keys="spending-tracker" data-name="Spending Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
-		<script src="/assets/js/projects/2026-12/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
-		<script src="/assets/js/projects/2026-12/remember.js" data-remember="view hist span"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
-		<script src="/assets/js/projects/2026-12/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
-		<script src="/assets/js/projects/2026-12/install.js" defer></script>  <!-- works offline, and can be installed -->
-		<script src="/assets/js/projects/2026-12/pin.js" defer></script>  <!-- the tab bar stays at the top while scrolling -->
-		<script src="/assets/js/projects/2026-12/copy.js" defer></script>  <!-- copy buttons in boxes marked data-copy -->
+		<script src="/assets/js/projects/2026-12b/store.js"></script>  <!-- a second copy of what's saved on this device -->
+		<script src="/assets/js/projects/2026-12b/safety.js" data-keys="spending-tracker" data-name="Spending Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
+		<script src="/assets/js/projects/2026-12b/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
+		<script src="/assets/js/projects/2026-12b/remember.js" data-remember="view hist span"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
+		<script src="/assets/js/projects/2026-12b/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
+		<script src="/assets/js/projects/2026-12b/install.js" defer></script>  <!-- works offline, and can be installed -->
+		<script src="/assets/js/projects/2026-12b/pin.js" defer></script>  <!-- the tab bar stays at the top while scrolling -->
+		<script src="/assets/js/projects/2026-12b/copy.js" defer></script>  <!-- copy buttons in boxes marked data-copy -->
 </head>
 	<body>
 		<nav class="nav" id="site-nav" data-logo></nav>
 
-		<main class="tool">
+		<main class="tool tracker">
 			<img class="logo" src="icon.svg" alt="">
 			<h1>Spending Tracker</h1>
 
@@ -61,7 +62,7 @@
 				</div>
 			</div>
 			<div class="sync-bar">
-				<p class="sync muted" id="sync" role="status"></p>
+				<p class="sync-status muted" id="sync-status" role="status"></p>
 			</div>
 
 			<!-- ── Log ─────────────────────────────── -->
@@ -82,7 +83,7 @@
 						<input id="location" type="text" maxlength="120" autocomplete="off" placeholder="Type a place, or tap the pin">
 						<button type="button" id="locate" aria-label="Fill in where I am"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
 					</div>
-					<p class="field-note muted" id="locate-status" role="status"></p>
+					<p class="muted" id="locate-status" role="status"></p>
 				</div>
 				<fieldset>
 					<legend>Category</legend>
@@ -101,7 +102,7 @@
 
 			<!-- ── History ─────────────────────────── -->
 			<section id="view-history" hidden>
-				<div class="pair search-row">
+				<div class="pair search-fields">
 					<div><label for="q">Search</label><input id="q" type="text" enterkeyhint="search" autocomplete="off" placeholder="Item, store, words…"></div>
 					<div><label for="q-cat">Category</label><select id="q-cat"></select></div>
 				</div>
@@ -159,7 +160,7 @@
 
 
 			<!-- ── Settings ────────────────────────── -->
-			<dialog id="settings" class="two-col" aria-labelledby="settings-title">
+			<dialog id="settings" aria-labelledby="settings-title">
 				<div class="dialog-head"><h2 id="settings-title">Settings</h2><button type="button" data-close>Done</button></div>
 				<div class="dialog-body">
 					<section class="part">
@@ -215,7 +216,7 @@
 			</dialog>
 
 			<!-- ── Guide ───────────────────────────── -->
-			<dialog id="guide" class="two-col" aria-labelledby="guide-title">
+			<dialog id="guide" aria-labelledby="guide-title">
 				<div class="dialog-head"><h2 id="guide-title">Guide</h2><button type="button" data-close>Done</button></div>
 				<div class="dialog-body">
 					<section class="part">
@@ -329,10 +330,10 @@
 			</dialog>
 		</main>
 
-		<script src="/assets/js/projects/2026-12/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
+		<script src="/assets/js/projects/2026-12b/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
 		<script src="spending.js"></script>
 		<script src="/subscription-tracker/subs.js"></script>  <!-- renewals from the Subscription Tracker -->
-		<script src="/assets/js/projects/2026-12/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
+		<script src="/assets/js/projects/2026-12b/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
 		<script src="app.js"></script>
 	</body>
 </html>
