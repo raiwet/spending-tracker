@@ -1,4 +1,4 @@
-(function () {
+Tracker.start(function () {
 	const { $, el, newId, today, monthName, pencilButton, binButton, saved, saveRows, replaceRows, deleteRows, view, say, askDelete, formProblem, connectionSettings, downloadCsv, importer, keepSyncing, monthCalendar, locationBox, mapLink } = Tracker;  // the parts every tracker shares
 	const STORAGE_KEY = 'spending-tracker';
 	const niceDate = date => Tracker.niceDate(date, { weekday: true });
@@ -603,4 +603,4 @@
 	sync();
 	if (!connected()) addRenewals();  // with a Sheet, this waits for it, so nothing deleted elsewhere comes back
 	keepSyncing(syncer, () => data.lastSync);
-})();
+});
