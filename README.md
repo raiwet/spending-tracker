@@ -4,6 +4,15 @@ Records what you spend each day (item, store, location, category, description), 
 
 Live at **[raiwet.ca/spending-tracker](https://raiwet.ca/spending-tracker/)**, served by GitHub Pages from `docs/`.
 
+## Before relying on it
+
+- **It holds what's typed in or imported,** and isn't connected to a bank. Check it against your statement if a total matters.
+- **Foreign amounts use the Bank of Canada's rate for the day,** not your card's, unless you type what you were charged.
+- **Renewals from the Subscription Tracker are added on the day they're expected,** whether or not the charge went through.
+- **It isn't for taxes or bookkeeping,** and doesn't keep receipts.
+- **What's only on the device can be lost.** An iPhone's or iPad's browser can erase it after about a week without a visit, unless the tool's on the Home Screen, which keeps a separate copy of its own. Connect a Sheet, or save a backup.
+- **Anyone with the Sheet's address and key, or its connection link, can read and change what's in it.** Treat them like a password.
+
 ## Files
 
 | File | What it is |
