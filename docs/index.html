@@ -3,7 +3,7 @@
 	Spending Tracker
 	Records what you spend each day, with totals by day, month and year, and a
 	search. Saves on the device first, then to your own Google Sheet through
-	/projects/assets/js/2026-12-25-2/sheet-script.gs (setup is in the Guide).
+	/projects/assets/js/2026-12-30/sheet-script.gs (setup is in the Guide).
 
 	The Sheet has a row per purchase in a tab called "Spending", and your
 	categories in a tab called "Categories".
@@ -34,19 +34,19 @@
 		<link rel="apple-touch-icon" href="assets/png/icon.png">
 		<link rel="manifest" href="manifest.webmanifest">  <!-- installable as an app -->
 		<meta name="theme-color" content="#4d7c0f">
-		<link rel="stylesheet" href="/projects/assets/css/2026-12-25-2/scroll.css">
-		<link rel="stylesheet" href="/projects/assets/css/2026-12-25-2/tool.css">
-		<link rel="stylesheet" href="/projects/assets/css/2026-12-25-2/popup.css">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-30/scroll.css">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-30/tool.css">
+		<link rel="stylesheet" href="/projects/assets/css/2026-12-30/popup.css">
 		<link rel="stylesheet" href="assets/css/style.css">
-		<script src="/projects/assets/js/2026-12-25-2/store.js" data-main="spending-tracker subscription-tracker"></script>  <!-- what's saved on this device: read before the tool starts -->
-		<script src="/projects/assets/js/2026-12-25-2/safety.js" data-keys="spending-tracker" data-name="Spending Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
-		<script src="/projects/assets/js/2026-12-25-2/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
-		<script src="/projects/assets/js/2026-12-25-2/remember.js" data-remember="view history-view period"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
-		<script src="/projects/assets/js/2026-12-25-2/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
-		<script src="/projects/assets/js/2026-12-25-2/popup.js" defer></script>  <!-- opening and closing the pop-ups -->
-		<script src="/projects/assets/js/2026-12-25-2/install.js" defer></script>  <!-- works offline, and can be installed -->
-		<script src="/projects/assets/js/2026-12-25-2/pin.js" defer></script>  <!-- the tab bar stays at the top while scrolling -->
-		<script src="/projects/assets/js/2026-12-25-2/copy.js" defer></script>  <!-- copy buttons in boxes marked data-copy -->
+		<script src="/projects/assets/js/2026-12-30/store.js" data-main="spending-tracker subscription-tracker"></script>  <!-- what's saved on this device: read before the tool starts -->
+		<script src="/projects/assets/js/2026-12-30/safety.js" data-keys="spending-tracker" data-name="Spending Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
+		<script src="/projects/assets/js/2026-12-30/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
+		<script src="/projects/assets/js/2026-12-30/remember.js" data-remember="view history-view period"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
+		<script src="/projects/assets/js/2026-12-30/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
+		<script src="/projects/assets/js/2026-12-30/popup.js" defer></script>  <!-- opening and closing the pop-ups -->
+		<script src="/projects/assets/js/2026-12-30/install.js" defer></script>  <!-- works offline, and can be installed -->
+		<script src="/projects/assets/js/2026-12-30/pin.js" defer></script>  <!-- the tab bar stays at the top while scrolling -->
+		<script src="/projects/assets/js/2026-12-30/copy.js" defer></script>  <!-- copy buttons in boxes marked data-copy -->
 </head>
 	<body>
 		<nav class="nav" id="site-nav" data-logo></nav>
@@ -266,8 +266,8 @@
 					</section>
 					<section class="part">
 					<h3 id="guide-setup">Setting up your Google Sheet</h3>
-					<p>This keeps your spending in a Google Sheet in your own Drive, backed up and on all your devices. It takes about five minutes, once, and is easiest on a computer. Each other device then just needs the address and key it gives you.</p>
-					<p><b>In short</b>, if you know Apps Script: paste the script into the Sheet’s Apps Script project, run <b>setup</b> for your key, deploy it as a web app (execute as you, access for Anyone), and paste the <code>/exec</code> address and the key in Settings (and in the Subscription Tracker, if you use it).</p>
+					<p>This keeps your spending in a Google Sheet in your own Drive, backed up and on all your devices. It takes about five minutes, once, and is easiest on a computer. Each other device then just needs one link.</p>
+					<p><b>In short</b>, if you know Apps Script: paste the script into the Sheet’s Apps Script project, run <b>setup</b>, deploy it as a web app (execute as you, access for Anyone), and paste the <code>/exec</code> address into the Sheet’s <b>Connect</b> tab. It gives you a link for each of the two trackers, which connects each device.</p>
 					<p>The Subscription Tracker can use this same Sheet, so a name that covers both is handy.</p>
 <ol class="setup-steps">
 						<li><b>Make the Sheet.</b> Open <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>. Click <b>Untitled spreadsheet</b> at the top left and name it something you’ll recognise, like <b>Spending and Subscriptions</b>. Leave it empty: the tracker adds its own tabs.</li>
@@ -278,8 +278,8 @@
 								<li>Click <b>Review permissions</b> and choose your account.</li>
 								<li>Google warns that it hasn’t verified the app. That’s expected for a script of your own. Click <b>Advanced</b>, then <b>Go to Spending and Subscriptions sync (unsafe)</b>.</li>
 								<li>Click <b>Allow</b>. It asks for your spreadsheets, so it can use this Sheet (it only touches the Sheet it’s in), and your Drive, which is only used for pictures you upload, like book covers.</li>
-							</ul></li>
-						<li><b>Copy your key.</b> The <b>Execution log</b> opens at the bottom of the page, under the code, with a line like <code>Your key: 3f9c…</code>. Copy just the key, everything after “Your key:”. If you don’t see the log, click <b>Execution log</b> in the toolbar. Can’t find the key later? Run <b>setup</b> again: it shows the same key.</li>
+							</ul>
+							When it finishes, your Sheet has a new tab called <b>Connect</b>.</li>
 						<li><b>Deploy it as a web app.</b> This gives the script an address the tracker can reach.
 							<ul>
 								<li>Click the blue <b>Deploy</b> button at the top right, then <b>New deployment</b>.</li>
@@ -290,15 +290,19 @@
 								<li>Click <b>Deploy</b>. If Google asks for permission again, allow it as in step 4.</li>
 								<li>Copy the <b>Web app</b> URL with its <b>Copy</b> button. It starts with <code>https://script.google.com/macros/s/</code> and ends with <code>/exec</code>. (Not the Deployment ID, and not an address ending in <code>/dev</code>.)</li>
 							</ul></li>
-						<li><b>Connect the tracker.</b> Paste the address and the key in Settings (and in the Subscription Tracker, if you use it), under <b>Saving</b> with <b>Google Sheet</b> chosen, and tap <b>Save</b>. In a moment the status line says <b>Synced</b>, and the tracker’s tabs appear in your Sheet.</li>
+						<li><b>Get your connection link.</b> Back in your Sheet, open the <b>Connect</b> tab and paste that address into the yellow box. A <b>link for Spending</b> and a <b>link for Subscriptions</b> appear below it.</li>
+						<li><b>Connect the tracker.</b> Click the link for this tracker, then <b>Connect</b>. Do the same with the other link if you use both. In a moment the status line says <b>Synced</b>, and the tracker’s tabs appear in your Sheet.</li>
 					</ol>
-					<p><b>On your other devices</b>, paste the same address and key into Settings. A password manager is a good place to keep them.</p>
+					<p><b>On your other devices</b>, you only need the link. In Settings on a device that’s connected, tap <b>Copy connection link</b>, send it to the other device, and open it there. The same link is in the Sheet’s <b>Connect</b> tab.</p>
+					<p><b>If you added this to an iPhone’s Home Screen</b>, copy the link instead of tapping it, since a tapped link opens in Safari, which keeps its own separate copy. Then open the tracker from the Home Screen, paste the link into <b>Connection link</b> in Settings, and tap <b>Connect</b>.</p>
+					<p><b>Keep the link and the Sheet to yourself.</b> The link has your key in it, and so does the Connect tab. Anyone with either can read and change what’s in the Sheet.</p>
 					<p><b>If something’s not right:</b></p>
 					<ul>
-						<li><b>“The key is wrong”</b>: copy it again from the Execution log, with no spaces before or after.</li>
+						<li><b>No Connect tab</b>: run <b>setup</b> again. It keeps the same key. If there’s still none, your Sheet has an older script: paste in the newer one, as below, then run <b>setup</b>.</li>
+						<li><b>“The key is wrong”</b>: open the link from the Connect tab again.</li>
 						<li><b>“Sent back a web page”</b>: the address must end in <code>/exec</code>, and <b>Who has access</b> must be <b>Anyone</b>. To check, use <b>Deploy → Manage deployments</b>.</li>
-						<li><b>Your key got out</b>: pick <b>newKey</b> beside <b>Run</b> and run it, then paste the new key into Settings on each device.</li>
-						<li><b>Pasting in a newer script later</b>: save, then use <b>Deploy → Manage deployments</b>, click the pencil, set <b>Version</b> to <b>New version</b>, and click <b>Deploy</b>. The address stays the same. (A <b>New deployment</b> would give you a new address to paste everywhere.)</li>
+						<li><b>Your link got out</b>: pick <b>newKey</b> beside <b>Run</b> and run it. The Connect tab gets a new link to open on each device, and the old one stops working.</li>
+						<li><b>Pasting in a newer script later</b>: save, then use <b>Deploy → Manage deployments</b>, click the pencil, set <b>Version</b> to <b>New version</b>, and click <b>Deploy</b>. The address stays the same. (A <b>New deployment</b> would give you a new address, and a new link.)</li>
 					</ul>
 					</section>
 					<section class="part">
@@ -321,13 +325,13 @@
 			</dialog>
 		</main>
 
-		<script src="/projects/assets/js/2026-12-25-2/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
+		<script src="/projects/assets/js/2026-12-30/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
 		<script src="assets/js/spending.js"></script>
 		<script src="/subscription-tracker/assets/js/subscriptions.js"></script>  <!-- renewals from the Subscription Tracker -->
-		<script src="/projects/assets/js/2026-12-25-2/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
-		<script src="/projects/assets/js/2026-12-25-2/tracker.js"></script>  <!-- what every tracker's page does the same way: messages, the Sheet connection, export -->
-		<script src="/projects/assets/js/2026-12-25-2/import.js"></script>  <!-- importing from a file -->
-		<script src="/projects/assets/js/2026-12-25-2/calendar.js"></script>  <!-- the month as a heat map -->
+		<script src="/projects/assets/js/2026-12-30/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
+		<script src="/projects/assets/js/2026-12-30/tracker.js"></script>  <!-- what every tracker's page does the same way: messages, the Sheet connection, export -->
+		<script src="/projects/assets/js/2026-12-30/import.js"></script>  <!-- importing from a file -->
+		<script src="/projects/assets/js/2026-12-30/calendar.js"></script>  <!-- the month as a heat map -->
 		<script src="assets/js/app.js"></script>
 	</body>
 </html>

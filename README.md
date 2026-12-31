@@ -28,13 +28,13 @@ It also loads `/subscription-tracker/assets/js/subscriptions.js`, so each renewa
 ## Shared files
 
 It also loads files shared by all the tools from the main site (raiwet.github.io), by
-dated release. This one uses **2026-12-25-2**:
+dated release. This one uses **2026-12-30**:
 
-- `/projects/assets/css/2026-12-25-2/tool.css` and `scroll.css`: the base look and scroll bars
-- `/projects/assets/js/2026-12-25-2/look.js`: the site's look when opened from raiwet.ca
-- `/projects/assets/js/2026-12-25-2/sheet-script.gs`: the script its Google Sheet runs
+- `/projects/assets/css/2026-12-30/tool.css` and `scroll.css`: the base look and scroll bars
+- `/projects/assets/js/2026-12-30/look.js`: the site's look when opened from raiwet.ca
+- `/projects/assets/js/2026-12-30/sheet-script.gs`: the script its Google Sheet runs
 
-To move it to a newer release, change `2026-12-25-2` in `docs/index.html` and check the
+To move it to a newer release, change `2026-12-30` in `docs/index.html` and check the
 tool still looks and works right. Details are in the main site's
 `docs/projects/assets/js/README.md`.
 
